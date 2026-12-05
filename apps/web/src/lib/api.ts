@@ -1,0 +1,59 @@
+import type { ProblemCode, ReasonCode } from '@upview/shared';
+
+export type ClientCode = ProblemCode | 'NETWORK';
+
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: ClientCode,
+    readonly detail: string,
+    readonly reason?: ReasonCode,
+    readonly current?: unknown,
+    readonly retryAfter?: number,
+    readonly errors?: { path: string; message: string }[],
+  ) {
+    super(detail);
+  }
+}
+
+let onUnauthenticated: (() => void) | null = null;
+export function setOnUnauthenticated(fn: (() => void) | null) {
+  onUnauthenticated = fn;
+}
+
+type Init = { method?: 'GET' | 'POST' | 'PATCH'; body?: unknown; signal?: AbortSignal };
+
+export async function apiFetch<T>(path: string, init: Init = {}): Promise<T> {
+  const headers: Record<string, string> = { accept: 'application/json' };
+  if (init.body !== undefined) headers['content-type'] = 'application/json';
+  let res: Response;
+  try {
+    res = await fetch(`/api/v1${path}`, {
+      method: init.method ?? 'GET',
+      credentials: 'same-origin',
+      headers,
+      body: init.body === undefined ? undefined : JSON.stringify(init.body),
+      signal: init.signal,
+    });
+  } catch (e) {
+    if (e instanceof DOMException && e.name === 'AbortError') throw e;
+    throw new ApiError(0, 'NETWORK', 'Cannot reach the server');
+  }
+  if (res.status === 204) return undefined as T;
+  const body: unknown = await res.json().catch(() => null);
+  if (res.ok) return body as T;
+
+  const p = (body ?? {}) as Record<string, unknown>;
+  const retry = Number(res.headers.get('retry-after'));
+  const err = new ApiError(
+    res.status,
+    (typeof p.code === 'string' ? p.code : 'INTERNAL') as ProblemCode,
+    typeof p.detail === 'string' ? p.detail : res.statusText,
+    p.reason as ReasonCode | undefined,
+    p.current,
+    Number.isFinite(retry) && retry > 0 ? retry : undefined,
+    p.errors as { path: string; message: string }[] | undefined,
+  );
+  if (err.code === 'UNAUTHENTICATED') onUnauthenticated?.();
+  throw err;
+}

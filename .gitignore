@@ -13,3 +13,6 @@ docs/PLAN.md
 docs/design/
 docs/superpowers/
 docs/HANDOFF.md
+apps/web/.next
+apps/web/next-env.d.ts
+*.tsbuildinfo
