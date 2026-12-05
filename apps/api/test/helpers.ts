@@ -1,6 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import request from 'supertest';
 import type { Role, Status, Verdict } from '@upview/shared';
 import { createApp } from '../src/app';
 import { hashPassword } from '../src/auth/password';
@@ -104,8 +105,19 @@ export function makeTestApp(opts: { now?: Date } = {}) {
     },
   };
 
+  /** A Supertest agent that is already signed in and sends the allowed Origin. */
+  async function agentFor(user: { email: string; password: string }) {
+    const agent = request.agent(app).set('Origin', config.WEB_ORIGIN);
+    const res = await agent
+      .post('/api/v1/auth/login')
+      .send({ email: user.email, password: user.password });
+    if (res.status !== 200) throw new Error(`agentFor: login failed with ${res.status}`);
+    return agent;
+  }
+
   return {
     app,
+    agentFor,
     db,
     clock,
     config,

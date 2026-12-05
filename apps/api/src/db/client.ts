@@ -20,3 +20,7 @@ export function openDb(url: string): { db: Db; close(): void } {
   migrate(db, { migrationsFolder });
   return { db, close: () => sqlite.close() };
 }
+
+/** A transaction handle; repositories accept either so they work inside and outside one. */
+export type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
+export type Conn = Db | Tx;

@@ -29,7 +29,7 @@ describe('foundation', () => {
     expect(res.headers['x-request-id']).toBe('abc-123');
   });
   it('unknown route → 404 problem+json NOT_FOUND', async () => {
-    const res = await request(app).get('/api/v1/nope');
+    const res = await request(app).get('/nope');
     expect(res.status).toBe(404);
     expect(res.headers['content-type']).toMatch(/application\/problem\+json/);
     expect(res.body).toMatchObject({ code: 'NOT_FOUND', status: 404, type: '/problems/not-found' });

@@ -7,6 +7,9 @@ import type { Db } from './db/client';
 import { createLogger, type Logger } from './logger';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 import { requestId } from './middleware/requestId';
+import { authRouter } from './routes/auth';
+import { csrf } from './middleware/csrf';
+import { requireAuth } from './middleware/auth';
 import { healthRouter } from './routes/health';
 
 export type Deps = {
@@ -31,6 +34,10 @@ export function createApp(deps: Deps): express.Express {
   const v1 = Router();
   v1.use(healthRouter);
   deps.mount?.(v1);
+  v1.use(csrf(deps.config));
+  v1.use('/auth', authRouter(deps));
+  // Everything below needs a signed-in user (and a changed temporary password).
+  v1.use(requireAuth(deps.db, deps.clock));
   app.use('/api/v1', v1);
 
   app.use(notFoundHandler);
