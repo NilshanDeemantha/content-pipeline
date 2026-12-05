@@ -1,0 +1,199 @@
+# Upview Content Review & Publishing Pipeline
+
+A small internal tool where creators draft campaign assets, reviewers approve them (or ask for changes), and the Brand Lead publishes. Every move goes through one server-side state machine, every write is version-checked, and every change is recorded in an audit timeline.
+
+| Board                                | Item drawer                            | Edit conflict                              |
+| ------------------------------------ | -------------------------------------- | ------------------------------------------ |
+| ![Board](docs/screenshots/board.png) | ![Drawer](docs/screenshots/drawer.png) | ![Conflict](docs/screenshots/conflict.png) |
+
+## Quick start
+
+Requires Node 22 (see `.nvmrc`) and npm.
+
+```bash
+npm install
+npm run setup     # creates .env from .env.example, the database, the demo users and sample campaigns
+npm run dev       # web http://localhost:3000, API http://localhost:4000
+npm run test:all  # lint + typecheck + unit/API tests, then the Playwright flows
+```
+
+- `npm run setup` prints a **temporary password for each demo account, once, in your terminal only**. Nothing is stored in plain text and no password is in this repository. Each user must choose a new password at first sign-in.
+- Running setup again stops with "Already set up, use `--reset`", so nothing is wiped silently. `npm run setup -- --reset` wipes the database and starts over.
+- `npm run test:e2e` starts its own API and web app on ports 4100 and 3200 with a separate database (`data/e2e.db`) and uses your installed **Google Chrome**. Next 16 allows one dev server per folder, so stop `npm run dev` before running it.
+- Production mode: `npm run build && npm start` (Unix shell; `NODE_ENV=production` is set in the script). The web app proxies `/api` to `API_ORIGIN` **at build time** (default `http://localhost:4000`).
+
+### Demo accounts (emails and roles only)
+
+| Role       | Name   | Email                 |
+| ---------- | ------ | --------------------- |
+| Brand Lead | Marcus | `marcus@upview.local` |
+| Creator    | Samira | `samira@upview.local` |
+| Creator    | Daniel | `daniel@upview.local` |
+| Reviewer   | Alex   | `alex@upview.local`   |
+| Reviewer   | Priya  | `priya@upview.local`  |
+
+The sample data (CMP-101 to CMP-118) is replayed through the real services, so every campaign has a genuine audit trail.
+
+## Tour by role
+
+- **Creator** creates drafts (**New campaign**), edits them while they are Draft or Changes requested, submits to a reviewer, can withdraw from review, change the reviewer, resubmit after changes, and delete a draft. Drafts are private to their author.
+- **Reviewer** sees campaigns in review, approves or requests changes (a comment is required for changes). Nobody can review their own campaign.
+- **Brand Lead** can review like a reviewer, publishes approved campaigns, and manages users (**Users**: add, reset password, deactivate). The Lead is the only role that sees the Users page; everyone else gets a 403 page.
+
+Buttons come from `allowedActions` on each item, computed by the server. The UI contains no permission logic of its own.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  B[Browser<br/>Next.js, MUI, TanStack Query] -- "/api/* rewrite" --> N[Next server]
+  N --> A[Express API<br/>routes → services → domain + repositories]
+  A --> D[(SQLite<br/>Drizzle, WAL)]
+  A -. "SSE /events" .-> B
+```
+
+**Layer rule:** `routes → services → domain + repositories → db`. Routes only parse and respond. Services own transactions and call the pure domain. The domain (`apps/api/src/domain`) has no I/O: the state machine is a data table (`MOVES`) plus pure functions `decide`, `allowedActions`, `computeReviewStatus`. Repositories are the only place SQL lives.
+
+```
+apps/
+  api/      Express 5, Zod, Drizzle + better-sqlite3, argon2id, pino
+    src/{routes,services,domain,repositories,db,middleware,auth}
+    test/   API integration tests (fresh SQLite file per test file)
+  web/      Next.js 16 App Router (client components), MUI, TanStack Query
+    src/{app,components,lib}
+packages/shared/   Zod schemas, DTO types, search rule (used by both apps)
+scripts/           setup + sample-data seeding (also called by the e2e global setup)
+tests/e2e/         Playwright flows
+```
+
+## State machine
+
+| Move              | From                                                       | To                | Who                               |
+| ----------------- | ---------------------------------------------------------- | ----------------- | --------------------------------- |
+| `submit`          | draft                                                      | in_review         | author                            |
+| `approve`         | in_review, partially_approved, approved                    | computed          | reviewer or Lead (not the author) |
+| `request_changes` | in_review, partially_approved, approved                    | changes_requested | reviewer or Lead (not the author) |
+| `resubmit`        | changes_requested                                          | in_review         | author                            |
+| `withdraw`        | in_review, partially_approved                              | draft             | author                            |
+| `change_reviewer` | in_review, partially_approved, changes_requested, approved | computed          | author                            |
+| `publish`         | approved                                                   | published         | Lead                              |
+| `delete`          | draft                                                      | deleted (soft)    | author                            |
+
+```mermaid
+stateDiagram-v2
+  [*] --> draft
+  draft --> in_review: submit
+  in_review --> partially_approved: approve
+  partially_approved --> approved: approve
+  in_review --> approved: approve
+  in_review --> changes_requested: request_changes
+  partially_approved --> changes_requested: request_changes
+  approved --> changes_requested: request_changes
+  changes_requested --> in_review: resubmit
+  in_review --> draft: withdraw
+  partially_approved --> draft: withdraw
+  approved --> published: publish
+  draft --> deleted: delete
+```
+
+**Computed status** (one pure function, used after `approve` and `change_reviewer`), using each reviewer's _latest_ verdict:
+
+1. The assigned reviewer approved **and** no open change request → **approved**.
+2. Otherwise at least one approval → **partially approved**.
+3. Otherwise → **in review**.
+
+Status can only change through `POST /items/:id/actions`. `PATCH /items/:id` accepts only `title`, `description`, `assetUrl` and `expectedVersion` (`.strict()`), so sending `status` is a 400.
+
+**Order of checks on every write:** 400 invalid body → 401 / 403 `PASSWORD_CHANGE_REQUIRED` → 404 → 409 version conflict → 403 role or ownership → 422 move not allowed from this status. The update also runs `WHERE id = ? AND version = ?`, so two simultaneous requests give exactly one success and one 409.
+
+## Key decisions and why
+
+- **GitHub-style reviews; approvals are kept after resubmit.** Reviews are append-only rows and only each reviewer's latest verdict counts. A resubmit goes back to In review, but an earlier approval still counts toward the computed status, so a reviewer is not asked to re-approve unchanged work. Changing the reviewer after the assigned one approved moves the campaign to Partially approved (the UI warns first).
+- **Private drafts.** A draft is visible only to its author, enforced in the SQL (`status != 'deleted' AND (status != 'draft' OR author_id = :me)`), not in the UI. Someone else's draft returns 404, so its existence is not revealed. Live updates follow the same rule: another user's draft changes are never streamed.
+- **Server-side sessions, not JWT.** An opaque random token in an `httpOnly`, `SameSite=Lax` cookie (`Secure` in production); only its SHA-256 hash is stored. Sessions can be revoked immediately (sign-out, password change, deactivation), which a stateless JWT cannot do without extra machinery. CSRF protection is a JSON content type plus an `Origin` check.
+- **Express API, not Next API routes.** The brief asks for route → service → repository layers and a separately testable API. The web app talks to it through a same-origin `/api` rewrite, so the cookie is first-party and there is no CORS.
+- **Board loading and client-side filtering.** All _active_ work (Draft to Approved) is loaded in full, because a hidden card could be work someone has to act on. Filters therefore run locally and are instant, with no round trip to the separate API. Only **Published** grows forever, so only Published is paged by the server (`useInfiniteQuery`, "Load more") and searched on the server. Search shows local matches immediately, then merges server hits for older Published items from a separate cache so paging offsets stay correct. Filters live in the URL. A safety cap of 500 active items shows a banner if hit.
+- **`expectedVersion` + 409, not `If-Match` + 412.** Version is part of the JSON body for every write (edits and moves), so it is validated by the same Zod schema, appears in the audit trail, and a 409 carries the current item so the UI can show a conflict dialog with fresh data. `If-Match` would need ETag plumbing through the Next proxy for no extra safety here.
+- **Optimistic UI with rollback.** Fixed moves (submit, withdraw, request changes, resubmit, publish, delete) update the board immediately and roll back from a snapshot on any error. Moves whose result is _computed_ (approve, change reviewer) show "Saving…" instead of guessing. A conflict opens a dialog; a network or server error shows a toast with Retry.
+- **In-flight edits survive live updates.** If someone else changes a campaign while you are typing, your text is kept and Save is checked against the version you started from, so the conflict is reported instead of silently overwritten.
+- **Events are published after the transaction commits**, from the routes, so a client never hears about a change that was rolled back.
+
+## API summary
+
+Prefix `/api/v1`. Errors are RFC 9457 `application/problem+json` with a stable `code`, and every response has an `X-Request-Id`.
+
+| Area  | Endpoint                                                                                    | Who                |
+| ----- | ------------------------------------------------------------------------------------------- | ------------------ |
+| Auth  | `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`, `POST /auth/change-password`       | anyone / signed in |
+| Users | `GET /users`, `POST /users`, `POST /users/:id/reset-password`, `POST /users/:id/deactivate` | Lead               |
+|       | `GET /reviewers` (active reviewers + Lead, for the picker)                                  | signed in          |
+| Items | `GET /items?scope=active`, `GET /items?status=published&page&pageSize&q`                    | signed in          |
+|       | `POST /items` (always Draft)                                                                | Creator            |
+|       | `GET /items/:id` (item, reviewers, audit timeline)                                          | signed in          |
+|       | `PATCH /items/:id` (edit)                                                                   | author             |
+|       | `POST /items/:id/actions` (every state-machine move)                                        | per action         |
+|       | `POST /items/batch-actions` (all-or-nothing approve, API only)                              | reviewer / Lead    |
+| Live  | `GET /events` (server-sent events)                                                          | signed in          |
+| Ops   | `GET /health`                                                                               | public             |
+
+Error codes: `VALIDATION_FAILED` 400, `UNAUTHENTICATED` 401, `INVALID_CREDENTIALS` 401, `PASSWORD_CHANGE_REQUIRED` 403, `FORBIDDEN` 403 (with a `reason` such as `NOT_AUTHOR`, `SELF_REVIEW`, `NOT_LEAD`), `CSRF_FAILED` 403, `NOT_FOUND` 404, `VERSION_CONFLICT` 409 (with `current`), `EMAIL_TAKEN` 409, `INVALID_TRANSITION` 422, `INVALID_REVIEWER` 422, `RATE_LIMITED` 429 (with `Retry-After`), `INTERNAL` 500 (no stack trace).
+
+## Testing
+
+| Layer                       | Tool               | Covers                                                                                                                           |
+| --------------------------- | ------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| Domain unit                 | Vitest             | state machine as a status × action × role table, computed status, search rule, config                                            |
+| API integration (main body) | Vitest + Supertest | real Express app on a fresh SQLite file per test file: auth, permissions, filtering and paging, edits, every move, batch, events |
+| Client logic                | Vitest             | pure functions only: filter and URL mapping, merge of local and server search, optimistic snapshot and rollback                  |
+| End to end                  | Playwright         | first sign-in, full happy path, edit conflict across two browser contexts, draft privacy                                         |
+
+```bash
+npm run check      # lint (0 warnings) + typecheck + unit and API tests with coverage (80% line threshold on domain and services)
+npm run test:e2e   # Playwright; starts its own servers
+npm run test:all   # both
+```
+
+**What the 409 test proves** (`apps/api/test/concurrency.test.ts`): two simultaneous requests carrying the same `version` (two reviewers approving, or two browser tabs editing) produce exactly one 200 and one 409, and the 409 body carries the current item (version 2) so the UI can show fresh data. `items-write.test.ts` covers the stale-version `VERSION_CONFLICT` response on moves and edits, and the `WHERE id = ? AND version = ?` update is what makes the race safe.
+
+There are no React component tests by design: client logic is pure and tested as functions, and Playwright covers the real UI.
+
+## Standards followed
+
+TypeScript strict with no `any` (lint error); Zod validation at every boundary; RFC 9457 errors; Conventional Commits; semantic HTML and keyboard-reachable controls (one tab stop per card, focus-visible outlines, labelled inputs, `aria-live` for counts); WCAG-minded contrast in light and dark; 12-factor config (everything from validated env vars, the app refuses to start on a bad config).
+
+## Path to production
+
+Built already: env validation (Zod) at startup, argon2id hashing, `httpOnly`/`SameSite`/`Secure` cookies, session expiry, login rate limiting, `helmet`, body size limits, one central error handler without stack traces, structured logs with a request id (passwords and cookies never logged), real migrations with foreign keys and WAL, transactions around every multi-step write, page-size limits, a health endpoint, graceful shutdown on SIGTERM, and `npm run build && npm start`.
+
+Not built, and what a real deployment needs:
+
+- **HTTPS/TLS** in front of the app. Cookies are `Secure` in production, so the app must be served over HTTPS (browsers accept `Secure` cookies on `localhost` only).
+- **SQLite → Postgres** once there is more than one API server.
+- **In-memory event hub → Redis** (or similar) so live updates reach clients connected to other instances.
+- **Password reset by email and invitations** instead of the Lead handing over a temporary password.
+- **Metrics, alerts and error tracking** (for example Sentry), **backups**, and a **secrets manager**.
+- **CI** on every push (lint, typecheck, tests, Playwright, `npm audit`), **Docker image** and a deploy pipeline.
+- Cursor pagination and full-text search (FTS5 / `tsvector`) for Published; server-side filtering of active items if teams outgrow the 500-item cap.
+- Dependency audit: `npm audit --omit=dev` is run before submission; see "Assumptions" for the result.
+
+## Assumptions and trade-offs
+
+- One API process: the live-update hub is in memory, and SQLite is a single file. Fine for the brief, documented above for scale.
+- The Lead may also review (and appears in the reviewer picker). The Lead can never be created through the API; the setup script creates the only Lead.
+- Deleting is a soft delete (status `deleted`, kept for the audit trail) and only drafts can be deleted.
+- SQLite `lower()` is ASCII-only, so server search of older Published items is case-insensitive for ASCII titles only, while the client uses JavaScript's `toLowerCase()`.
+- Batch approve is implemented and tested on the API; there is no multi-select UI for it.
+- The sample data has 18 campaigns (CMP-101 to CMP-118) so the board, paging and search have something to show.
+- Production `npm start` uses a POSIX `NODE_ENV=production` prefix; on Windows use WSL or set it yourself.
+
+## Questions for the reviewers
+
+1. Should a resubmitted campaign keep earlier approvals (as built), or should an edit after changes were requested clear them so every reviewer approves the final version?
+2. Should the Lead be able to approve as a reviewer, or only publish? (Built: yes, as a reviewer who is not the author.)
+3. Is a single assigned reviewer plus any number of extra reviewers the right model, or should an item require N named approvers?
+4. Should drafts ever be visible to the Lead, for example for support or audit?
+5. Is soft delete of drafts only enough, or should published items be retractable?
+
+## AI usage
+
+This project was planned and built with Claude Code (Anthropic). The specification, the decisions in this README, and the review of every change are mine; Claude wrote most of the code and tests from that specification under test-driven development, and a fresh reviewer pass checked the whole branch at the end. I ran and read the test results myself.

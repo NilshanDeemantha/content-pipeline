@@ -25,7 +25,7 @@ export const theme = createTheme({
     },
   },
   shape: { borderRadius: 8 },
-  typography: { fontFamily: 'var(--font-inter), Inter, system-ui, sans-serif', fontSize: 14 },
+  typography: { fontFamily: "'Inter Variable', Inter, system-ui, sans-serif", fontSize: 14 },
   components: {
     MuiButton: {
       defaultProps: { disableElevation: true },
