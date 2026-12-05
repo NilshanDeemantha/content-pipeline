@@ -11,6 +11,7 @@ import { authRouter } from './routes/auth';
 import { csrf } from './middleware/csrf';
 import { requireAuth } from './middleware/auth';
 import { healthRouter } from './routes/health';
+import { reviewersRouter, usersRouter } from './routes/users';
 
 export type Deps = {
   db: Db;
@@ -38,6 +39,8 @@ export function createApp(deps: Deps): express.Express {
   v1.use('/auth', authRouter(deps));
   // Everything below needs a signed-in user (and a changed temporary password).
   v1.use(requireAuth(deps.db, deps.clock));
+  v1.use('/users', usersRouter(deps));
+  v1.use('/reviewers', reviewersRouter(deps));
   app.use('/api/v1', v1);
 
   app.use(notFoundHandler);

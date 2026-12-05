@@ -2,7 +2,7 @@ import type { RequestHandler } from 'express';
 import { findSessionUser, readSessionToken } from '../auth/sessions';
 import type { Clock } from '../clock';
 import type { Db } from '../db/client';
-import { passwordChangeRequired, unauthenticated } from '../errors';
+import { forbidden, passwordChangeRequired, unauthenticated } from '../errors';
 
 const ALLOWED_WHILE_CHANGING = new Set([
   '/api/v1/auth/me',
@@ -28,3 +28,6 @@ export function requireAuth(db: Db, clock: Clock): RequestHandler {
     next();
   };
 }
+
+export const requireLead: RequestHandler = (req, _res, next) =>
+  req.user?.role === 'lead' ? next() : next(forbidden('NOT_LEAD'));
