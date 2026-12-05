@@ -90,7 +90,12 @@ describe('decide: explicit cases', () => {
     { from: 'partially_approved', action: 'change_reviewer', who: 'author', expect: 'approved' },
     { from: 'changes_requested', action: 'resubmit', who: 'author', expect: 'in_review' },
     { from: 'changes_requested', action: 'resubmit', who: 'reviewer', expect: '403:NOT_AUTHOR' },
-    { from: 'changes_requested', action: 'change_reviewer', who: 'author', expect: 'changes_requested' },
+    {
+      from: 'changes_requested',
+      action: 'change_reviewer',
+      who: 'author',
+      expect: 'changes_requested',
+    },
     { from: 'approved', action: 'publish', who: 'lead', expect: 'published' },
     { from: 'approved', action: 'publish', who: 'author', expect: '403:NOT_LEAD' },
     { from: 'approved', action: 'publish', who: 'reviewer', expect: '403:NOT_LEAD' },

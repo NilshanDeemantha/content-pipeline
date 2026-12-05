@@ -1,0 +1,39 @@
+import express, { Router } from 'express';
+import helmet from 'helmet';
+import { pinoHttp } from 'pino-http';
+import type { Clock } from './clock';
+import type { Config } from './config';
+import type { Db } from './db/client';
+import { createLogger, type Logger } from './logger';
+import { errorHandler, notFoundHandler } from './middleware/errorHandler';
+import { requestId } from './middleware/requestId';
+import { healthRouter } from './routes/health';
+
+export type Deps = {
+  db: Db;
+  clock: Clock;
+  config: Config;
+  logger?: Logger;
+  /** Lets tests mount extra routes under /api/v1. */
+  mount?: (router: Router) => void;
+};
+
+export function createApp(deps: Deps): express.Express {
+  const logger = deps.logger ?? createLogger(deps.config);
+  const app = express();
+  app.disable('x-powered-by');
+
+  app.use(requestId);
+  app.use(pinoHttp({ logger, genReqId: (req) => (req as express.Request).id }));
+  app.use(helmet());
+  app.use(express.json({ limit: '100kb' }));
+
+  const v1 = Router();
+  v1.use(healthRouter);
+  deps.mount?.(v1);
+  app.use('/api/v1', v1);
+
+  app.use(notFoundHandler);
+  app.use(errorHandler(logger));
+  return app;
+}
