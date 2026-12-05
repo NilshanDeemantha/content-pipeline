@@ -32,3 +32,6 @@ export const listActiveReviewers = (db: Conn): UserRow[] =>
     .where(and(isNull(users.deactivatedAt), inArray(users.role, ['reviewer', 'lead'])))
     .orderBy(users.name)
     .all();
+
+export const findUsersByIds = (db: Conn, ids: number[]): UserRow[] =>
+  ids.length ? db.select().from(users).where(inArray(users.id, ids)).all() : [];
