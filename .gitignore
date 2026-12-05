@@ -1,0 +1,15 @@
+node_modules
+.next
+dist
+coverage
+.env
+*.db
+*.db-*
+data/
+playwright-report
+test-results
+.superpowers/
+docs/PLAN.md
+docs/design/
+docs/superpowers/
+docs/HANDOFF.md
