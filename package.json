@@ -18,13 +18,14 @@
     "typecheck": "npm run typecheck --workspaces --if-present && tsc -p scripts --noEmit",
     "test": "vitest run --coverage",
     "check": "npm run lint && npm run typecheck && npm test",
-    "test:e2e": "echo 'e2e: added in Task 17'",
+    "test:e2e": "playwright test",
     "test:all": "npm run check && npm run test:e2e",
     "dev:api": "tsx watch --env-file-if-exists=.env apps/api/src/server.ts",
     "dev:web": "npm run dev -w apps/web"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.2",
     "@types/node": "^26.6.11",
     "concurrently": "^10.1.0",
     "eslint": "^10.16.0",

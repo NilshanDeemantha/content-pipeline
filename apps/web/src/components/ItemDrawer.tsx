@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Button from '@mui/material/Button';
 import Drawer from '@mui/material/Drawer';
 import TextField from '@mui/material/TextField';
@@ -50,10 +50,27 @@ export function ItemDrawer({ id, onClose }: { id: number; onClose: () => void })
     null | { kind: 'action' } | { kind: 'edit'; mine: Fields }
   >(null);
 
-  // Reset the form whenever the server copy moves to a new version.
+  // What the form was last in sync with. A live update must not wipe edits in progress, and Save must
+  // be checked against THIS version so a concurrent change is reported instead of silently overwritten.
+  const base = useRef<{ id: number; version: number; fields: Fields } | null>(null);
+  const draftRef = useRef<Fields | null>(null);
+  draftRef.current = draft;
   useEffect(() => {
-    if (d) setDraft(fieldsOf(d));
+    if (!d) return;
+    const next = fieldsOf(d);
+    const cur = draftRef.current;
+    const b = base.current;
+    const same = (x: Fields, y: Fields) => JSON.stringify(x) === JSON.stringify(y);
+    // In sync with the old base (untouched) or already equal to the new copy (our own save landed).
+    const clean = !cur || !b || b.id !== d.id || same(cur, b.fields) || same(cur, next);
+    if (!clean) return;
+    base.current = { id: d.id, version: d.version, fields: next };
+    setDraft(next);
   }, [d?.id, d?.version]);
+  const rebase = (latest: ItemDetailDto) => {
+    base.current = { id: latest.id, version: latest.version, fields: fieldsOf(latest) };
+    setDraft(fieldsOf(latest));
+  };
 
   if (q.isError) {
     const gone = q.error instanceof ApiError && q.error.code === 'NOT_FOUND';
@@ -80,7 +97,7 @@ export function ItemDrawer({ id, onClose }: { id: number; onClose: () => void })
 
   const can = (a: string) => d.allowedActions.find((x) => x.action === a);
   const editable = !!can('edit')?.allowed;
-  const dirty = JSON.stringify(draft) !== JSON.stringify(fieldsOf(d));
+  const dirty = !!base.current && JSON.stringify(draft) !== JSON.stringify(base.current.fields);
   const run = (body: ActionBody) =>
     act.mutate(
       { item: d, body },
@@ -89,9 +106,13 @@ export function ItemDrawer({ id, onClose }: { id: number; onClose: () => void })
           e instanceof ApiError && e.code === 'VERSION_CONFLICT' && setConflict({ kind: 'action' }),
       },
     );
-  const save = (item = d, overwrite = false) =>
+  const save = (overwrite = false) =>
     edit.mutate(
-      { item, fields: draft, overwrite },
+      {
+        item: overwrite || !base.current ? d : { ...d, version: base.current.version },
+        fields: draft,
+        overwrite,
+      },
       {
         onError: (e) =>
           e instanceof ApiError &&
@@ -154,7 +175,7 @@ export function ItemDrawer({ id, onClose }: { id: number; onClose: () => void })
             <Button variant="contained" disabled={!dirty || edit.isPending} onClick={() => save()}>
               Save
             </Button>
-            <Button disabled={!dirty} onClick={() => setDraft(fieldsOf(d))}>
+            <Button disabled={!dirty} onClick={() => rebase(d)}>
               Discard
             </Button>
           </div>
@@ -298,11 +319,11 @@ export function ItemDrawer({ id, onClose }: { id: number; onClose: () => void })
           latest={fieldsOf(d)}
           canOverwrite={editable}
           onUseLatest={() => {
-            setDraft(fieldsOf(d));
+            rebase(d);
             setConflict(null);
           }}
           onOverwrite={() => {
-            save(d, true);
+            save(true);
             setConflict(null);
           }}
         />
