@@ -12,3 +12,6 @@ export const auditForItem = (db: Conn, itemId: number): AuditRecord[] =>
     .where(eq(auditEntries.itemId, itemId))
     .orderBy(auditEntries.createdAt, auditEntries.id)
     .all();
+
+export const insertAudit = (db: Conn, v: typeof auditEntries.$inferInsert) =>
+  db.insert(auditEntries).values(v).run();

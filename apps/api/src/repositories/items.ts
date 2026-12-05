@@ -52,3 +52,23 @@ export function listPublishedItems(db: Conn, o: { nq?: string; page: number; pag
 
 export const findItem = (db: Conn, id: number): ItemRow | undefined =>
   db.select().from(contentItems).where(eq(contentItems.id, id)).get();
+
+export const insertItem = (db: Conn, v: typeof contentItems.$inferInsert): ItemRow =>
+  db.insert(contentItems).values(v).returning().get();
+
+/** Compare-and-set on the version: false means someone else changed the item first. */
+export function updateItemIfVersion(
+  db: Conn,
+  id: number,
+  expectedVersion: number,
+  patch: Partial<
+    Pick<ItemRow, 'title' | 'description' | 'assetUrl' | 'status' | 'reviewerId' | 'updatedAt'>
+  >,
+): boolean {
+  const r = db
+    .update(contentItems)
+    .set({ ...patch, version: sql`${contentItems.version} + 1` })
+    .where(and(eq(contentItems.id, id), eq(contentItems.version, expectedVersion)))
+    .run();
+  return r.changes === 1;
+}

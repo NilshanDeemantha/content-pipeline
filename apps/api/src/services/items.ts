@@ -1,14 +1,35 @@
-import type { ActiveList, AuditDto, ItemDetailDto, ItemDto, Page } from '@upview/shared';
+import type {
+  ActionBody,
+  ActiveList,
+  AuditDto,
+  CreateItemInput,
+  EditItemInput,
+  ItemDetailDto,
+  ItemDto,
+  Page,
+} from '@upview/shared';
 import { normalizeQuery } from '@upview/shared';
+import type { Clock } from '../clock';
+import { decide, DomainError } from '../domain/decide';
+import { EDITABLE_FROM } from '../domain/moves';
+import {
+  forbidden,
+  notFound,
+  invalidReviewer,
+  invalidTransition,
+  versionConflict,
+} from '../errors';
+import { insertAudit } from '../repositories/audit';
+import { insertItem, updateItemIfVersion } from '../repositories/items';
+import { insertReview } from '../repositories/reviews';
+import { findUserById, findUsersByIds } from '../repositories/users';
 import { allowedActions } from '../domain/allowed';
 import type { Actor, ItemState } from '../domain/moves';
 import { computeReviewStatus, latestVerdicts, type ReviewRow } from '../domain/reviews';
-import type { Db } from '../db/client';
-import { notFound } from '../errors';
+import type { Conn, Db } from '../db/client';
 import { auditForItem } from '../repositories/audit';
 import { findItem, listActiveItems, listPublishedItems, type ItemRow } from '../repositories/items';
 import { reviewsForItems, type ReviewRecord } from '../repositories/reviews';
-import { findUsersByIds } from '../repositories/users';
 
 export const ACTIVE_CAP = 500;
 export type CurrentUser = NonNullable<Express.Request['user']>;
@@ -27,7 +48,7 @@ const toReviewRows = (rs: ReviewRecord[]): ReviewRow[] =>
 type Names = Map<number, string>;
 const nameOf = (names: Names, id: number) => ({ id, name: names.get(id) ?? 'Unknown' });
 
-function loadNames(db: Db, ids: Iterable<number>): Names {
+function loadNames(db: Conn, ids: Iterable<number>): Names {
   return new Map(findUsersByIds(db, [...new Set(ids)]).map((u) => [u.id, u.name]));
 }
 
@@ -57,7 +78,7 @@ export function toItemDto(
   };
 }
 
-function toDtos(db: Db, user: CurrentUser, rows: ItemRow[]): ItemDto[] {
+function toDtos(db: Conn, user: CurrentUser, rows: ItemRow[]): ItemDto[] {
   const byItem = Map.groupBy(
     reviewsForItems(
       db,
@@ -107,7 +128,7 @@ export function getDetail(db: Db, user: CurrentUser, id: number): ItemDetailDto 
   return buildDetail(db, user, row);
 }
 
-export function buildDetail(db: Db, user: CurrentUser, row: ItemRow): ItemDetailDto {
+export function buildDetail(db: Conn, user: CurrentUser, row: ItemRow): ItemDetailDto {
   const reviews = reviewsForItems(db, [row.id]);
   const audit = auditForItem(db, row.id);
   const latest = latestVerdicts(toReviewRows(reviews));
@@ -145,4 +166,175 @@ export function buildDetail(db: Db, user: CurrentUser, row: ItemRow): ItemDetail
       createdAt: a.createdAt.toISOString(),
     })),
   };
+}
+
+// ---------------------------------------------------------------- writes
+
+function mapDomainError(e: unknown): unknown {
+  if (!(e instanceof DomainError)) return e;
+  if (e.kind === 'forbidden') return forbidden(e.reason ?? 'NOT_AUTHOR');
+  return e.kind === 'invalid_reviewer' ? invalidReviewer() : invalidTransition();
+}
+
+const isVisibleTo = (row: ItemRow, user: CurrentUser) =>
+  row.status !== 'deleted' && (row.status !== 'draft' || row.authorId === user.id);
+
+/** 404 → 409, the first two checks of every write. Returns the item as the caller may see it. */
+function loadForWrite(tx: Conn, user: CurrentUser, id: number, expectedVersion: number): ItemRow {
+  const row = findItem(tx, id);
+  if (!row || !isVisibleTo(row, user)) throw notFound();
+  if (row.version !== expectedVersion) throw versionConflict(buildDetail(tx, user, row));
+  return row;
+}
+
+export function createItem(
+  db: Db,
+  clock: Clock,
+  user: CurrentUser,
+  input: CreateItemInput,
+): ItemDto {
+  if (user.role !== 'creator') throw forbidden('NOT_CREATOR');
+  const now = clock();
+  const row = db.transaction((tx) => {
+    const item = insertItem(tx, {
+      ...input,
+      status: 'draft',
+      version: 1,
+      authorId: user.id,
+      createdAt: now,
+      updatedAt: now,
+    });
+    insertAudit(tx, {
+      itemId: item.id,
+      actorId: user.id,
+      type: 'transition',
+      fromStatus: null,
+      toStatus: 'draft',
+      version: 1,
+      createdAt: now,
+    });
+    return item;
+  });
+  return toDtos(db, user, [row])[0]!;
+}
+
+export function applyAction(
+  db: Db,
+  clock: Clock,
+  user: CurrentUser,
+  id: number,
+  body: ActionBody,
+): ItemDetailDto {
+  const now = clock();
+  return db.transaction((tx) => {
+    const row = loadForWrite(tx, user, id, body.expectedVersion);
+    const reviews = toReviewRows(reviewsForItems(tx, [id]));
+    const candidate = 'reviewerId' in body ? findUserById(tx, body.reviewerId) : undefined;
+    let decision;
+    try {
+      decision = decide({
+        item: toState(row),
+        actor: toActor(user),
+        body,
+        reviews,
+        newReviewer:
+          candidate === undefined
+            ? undefined
+            : candidate && {
+                id: candidate.id,
+                role: candidate.role,
+                active: !candidate.deactivatedAt,
+              },
+      });
+    } catch (e) {
+      throw mapDomainError(e);
+    }
+
+    const version = row.version + 1;
+    if (decision.review) {
+      insertReview(tx, {
+        itemId: id,
+        reviewerId: user.id,
+        ...decision.review,
+        itemVersion: version,
+        createdAt: now,
+      });
+    }
+    const changed = updateItemIfVersion(tx, id, row.version, {
+      status: decision.to,
+      reviewerId: decision.reviewerId,
+      updatedAt: now,
+    });
+    if (!changed) throw versionConflict(buildDetail(tx, user, findItem(tx, id) ?? row));
+
+    const reviewerChange =
+      decision.reviewerId !== row.reviewerId && decision.reviewerId !== null
+        ? {
+            reviewer: {
+              from: row.reviewerId === null ? '' : (findUserById(tx, row.reviewerId)?.name ?? ''),
+              to: candidate?.name ?? '',
+            },
+          }
+        : null;
+    insertAudit(tx, {
+      itemId: id,
+      actorId: user.id,
+      ...auditFields(decision.audit),
+      changes: reviewerChange,
+      version,
+      createdAt: now,
+    });
+    return buildDetail(tx, user, findItem(tx, id)!);
+  });
+}
+
+const auditFields = (a: {
+  type: 'transition' | 'review' | 'assign';
+  from: ItemRow['status'] | null;
+  to: ItemRow['status'];
+  comment: string | null;
+}) => ({
+  type: a.type,
+  fromStatus: a.from,
+  toStatus: a.to,
+  comment: a.comment,
+});
+
+const EDIT_FIELDS = ['title', 'description', 'assetUrl'] as const;
+
+export function editItem(
+  db: Db,
+  clock: Clock,
+  user: CurrentUser,
+  id: number,
+  body: EditItemInput,
+): ItemDto {
+  const now = clock();
+  return db.transaction((tx) => {
+    const row = loadForWrite(tx, user, id, body.expectedVersion);
+    if (row.authorId !== user.id) throw forbidden('NOT_AUTHOR');
+    if (!EDITABLE_FROM.includes(row.status))
+      throw invalidTransition('This item can no longer be edited.');
+
+    const changes: Record<string, { from: string; to: string }> = {};
+    for (const f of EDIT_FIELDS) {
+      const next = body[f];
+      if (next !== undefined && next !== row[f]) changes[f] = { from: row[f], to: next };
+    }
+    if (Object.keys(changes).length === 0) return toDtos(db, user, [row])[0]!;
+
+    const patch = Object.fromEntries(Object.entries(changes).map(([k, v]) => [k, v.to]));
+    if (!updateItemIfVersion(tx, id, row.version, { ...patch, updatedAt: now })) {
+      throw versionConflict(buildDetail(tx, user, findItem(tx, id) ?? row));
+    }
+    insertAudit(tx, {
+      itemId: id,
+      actorId: user.id,
+      type: 'edit',
+      changes,
+      version: row.version + 1,
+      createdAt: now,
+    });
+    return toDtos(tx, user, [findItem(tx, id)!])[0]!;
+  });
 }
