@@ -109,8 +109,14 @@ export default function ChangePasswordPage() {
   if (!user) return null;
   return (
     <AuthShell
-      headline="One last step before you start."
-      lead="Your Brand Lead created your account with a temporary password. Replace it with one only you know."
+      headline={
+        user.mustChangePassword ? 'One last step before you start.' : 'Keep your account secure.'
+      }
+      lead={
+        user.mustChangePassword
+          ? 'Your Brand Lead created your account with a temporary password. Replace it with one only you know.'
+          : 'Choose a new password. Your other sessions will be signed out.'
+      }
       steps={[
         { color: '#10B981', title: 'Signed in with temporary password', text: 'Done' },
         { color: '#A5B4FC', title: 'Choose your own password', text: 'You are here' },
@@ -119,7 +125,10 @@ export default function ChangePasswordPage() {
     >
       <div>
         <h1 style={{ margin: '0 0 4px', fontSize: 24, lineHeight: 1.25 }}>Set a new password</h1>
-        <Muted>Signed in as {user.email}. You must do this before using the app.</Muted>
+        <Muted>
+          Signed in as {user.email}.
+          {user.mustChangePassword ? ' You must do this before using the app.' : ''}
+        </Muted>
       </div>
 
       {banner && (
@@ -138,7 +147,7 @@ export default function ChangePasswordPage() {
         style={{ display: 'flex', flexDirection: 'column', gap: 16 }}
       >
         <div>
-          <Label htmlFor="cpcur">Current (temporary) password</Label>
+          <Label htmlFor="cpcur">Current password</Label>
           <Field>
             <Lock size={16} />
             <input

@@ -117,7 +117,9 @@ export const Submit = styled('button')({
   '&:disabled': { opacity: 0.6, cursor: 'progress' },
 });
 
-export const Alert = styled('div')<{ tone: 'err' | 'warn' }>(({ tone }) => ({
+export const Alert = styled('div', { shouldForwardProp: (p) => p !== 'tone' })<{
+  tone: 'err' | 'warn';
+}>(({ tone }) => ({
   display: 'flex',
   gap: 10,
   alignItems: 'flex-start',

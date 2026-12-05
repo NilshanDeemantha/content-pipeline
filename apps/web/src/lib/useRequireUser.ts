@@ -23,9 +23,9 @@ export function useRequireUser(): UserDto | undefined {
   useEffect(() => {
     if (error && 'status' in error && error.status === 401) router.replace('/login');
     else if (data?.mustChangePassword && !onChangePage) router.replace('/change-password');
-    else if (data && !data.mustChangePassword && onChangePage) router.replace('/board');
   }, [data, error, onChangePage, router]);
 
-  if (!data || data.mustChangePassword !== onChangePage) return undefined;
+  // The change-password page is open to everyone (voluntary change); every other page needs a changed password.
+  if (!data || (data.mustChangePassword && !onChangePage)) return undefined;
   return data;
 }
