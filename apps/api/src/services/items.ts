@@ -13,6 +13,7 @@ import type { Clock } from '../clock';
 import { decide, DomainError } from '../domain/decide';
 import { EDITABLE_FROM } from '../domain/moves';
 import {
+  AppError,
   forbidden,
   notFound,
   invalidReviewer,
@@ -218,6 +219,74 @@ export function createItem(
   return toDtos(db, user, [row])[0]!;
 }
 
+/** One move inside the caller's transaction: 404 → 409 → 403 → 422, then the write. */
+function applyInTx(
+  tx: Conn,
+  now: Date,
+  user: CurrentUser,
+  id: number,
+  body: ActionBody,
+): ItemDetailDto {
+  const row = loadForWrite(tx, user, id, body.expectedVersion);
+  const reviews = toReviewRows(reviewsForItems(tx, [id]));
+  const candidate = 'reviewerId' in body ? findUserById(tx, body.reviewerId) : undefined;
+  let decision;
+  try {
+    decision = decide({
+      item: toState(row),
+      actor: toActor(user),
+      body,
+      reviews,
+      newReviewer:
+        candidate === undefined
+          ? undefined
+          : candidate && {
+              id: candidate.id,
+              role: candidate.role,
+              active: !candidate.deactivatedAt,
+            },
+    });
+  } catch (e) {
+    throw mapDomainError(e);
+  }
+
+  const version = row.version + 1;
+  if (decision.review) {
+    insertReview(tx, {
+      itemId: id,
+      reviewerId: user.id,
+      ...decision.review,
+      itemVersion: version,
+      createdAt: now,
+    });
+  }
+  const changed = updateItemIfVersion(tx, id, row.version, {
+    status: decision.to,
+    reviewerId: decision.reviewerId,
+    updatedAt: now,
+  });
+  if (!changed) throw versionConflict(buildDetail(tx, user, findItem(tx, id) ?? row));
+
+  const reviewerChange =
+    decision.reviewerId !== row.reviewerId && decision.reviewerId !== null
+      ? {
+          reviewer: {
+            from: row.reviewerId === null ? '' : (findUserById(tx, row.reviewerId)?.name ?? ''),
+            to: candidate?.name ?? '',
+          },
+        }
+      : null;
+  insertAudit(tx, {
+    itemId: id,
+    actorId: user.id,
+    ...auditFields(decision.audit),
+    changes: reviewerChange,
+    version,
+    createdAt: now,
+  });
+  return buildDetail(tx, user, findItem(tx, id)!);
+}
+
 export function applyAction(
   db: Db,
   clock: Clock,
@@ -226,66 +295,32 @@ export function applyAction(
   body: ActionBody,
 ): ItemDetailDto {
   const now = clock();
-  return db.transaction((tx) => {
-    const row = loadForWrite(tx, user, id, body.expectedVersion);
-    const reviews = toReviewRows(reviewsForItems(tx, [id]));
-    const candidate = 'reviewerId' in body ? findUserById(tx, body.reviewerId) : undefined;
-    let decision;
-    try {
-      decision = decide({
-        item: toState(row),
-        actor: toActor(user),
-        body,
-        reviews,
-        newReviewer:
-          candidate === undefined
-            ? undefined
-            : candidate && {
-                id: candidate.id,
-                role: candidate.role,
-                active: !candidate.deactivatedAt,
-              },
-      });
-    } catch (e) {
-      throw mapDomainError(e);
-    }
+  return db.transaction((tx) => applyInTx(tx, now, user, id, body));
+}
 
-    const version = row.version + 1;
-    if (decision.review) {
-      insertReview(tx, {
-        itemId: id,
-        reviewerId: user.id,
-        ...decision.review,
-        itemVersion: version,
-        createdAt: now,
-      });
-    }
-    const changed = updateItemIfVersion(tx, id, row.version, {
-      status: decision.to,
-      reviewerId: decision.reviewerId,
-      updatedAt: now,
-    });
-    if (!changed) throw versionConflict(buildDetail(tx, user, findItem(tx, id) ?? row));
-
-    const reviewerChange =
-      decision.reviewerId !== row.reviewerId && decision.reviewerId !== null
-        ? {
-            reviewer: {
-              from: row.reviewerId === null ? '' : (findUserById(tx, row.reviewerId)?.name ?? ''),
-              to: candidate?.name ?? '',
-            },
-          }
-        : null;
-    insertAudit(tx, {
-      itemId: id,
-      actorId: user.id,
-      ...auditFields(decision.audit),
-      changes: reviewerChange,
-      version,
-      createdAt: now,
-    });
-    return buildDetail(tx, user, findItem(tx, id)!);
-  });
+/** Approve many items in ONE transaction: the first failure rolls everything back and names the item. */
+export function batchApprove(
+  db: Db,
+  clock: Clock,
+  user: CurrentUser,
+  input: { items: { id: number; expectedVersion: number }[]; comment?: string },
+): ItemDetailDto[] {
+  const now = clock();
+  return db.transaction((tx) =>
+    input.items.map(({ id, expectedVersion }) => {
+      try {
+        return applyInTx(tx, now, user, id, {
+          action: 'approve',
+          expectedVersion,
+          comment: input.comment,
+        });
+      } catch (e) {
+        throw e instanceof AppError
+          ? new AppError(e.code, e.message, { ...e.extra, itemId: id })
+          : e;
+      }
+    }),
+  );
 }
 
 const auditFields = (a: {

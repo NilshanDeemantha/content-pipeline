@@ -110,6 +110,7 @@ export const publishedQuerySchema = z
   })
   .strict();
 
+export type BatchAction = z.infer<typeof batchActionSchema>;
 export type CreateItemInput = z.infer<typeof createItemSchema>;
 export type EditItemInput = z.infer<typeof editItemSchema>;
 export type CreateUserInput = z.infer<typeof createUserSchema>;

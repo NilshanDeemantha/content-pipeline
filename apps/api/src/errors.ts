@@ -28,6 +28,7 @@ export class AppError extends Error {
       errors?: FieldError[];
       current?: unknown;
       retryAfter?: number;
+      itemId?: number;
     } = {},
   ) {
     super(detail);

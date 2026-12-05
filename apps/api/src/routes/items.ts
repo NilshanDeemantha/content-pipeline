@@ -2,11 +2,13 @@ import { Router } from 'express';
 import { z } from 'zod';
 import {
   actionBodySchema,
+  batchActionSchema,
   activeQuerySchema,
   createItemSchema,
   editItemSchema,
   publishedQuerySchema,
   type ActionBody,
+  type BatchAction,
   type CreateItemInput,
   type EditItemInput,
 } from '@upview/shared';
@@ -15,6 +17,7 @@ import { notFound } from '../errors';
 import { validate } from '../middleware/validate';
 import {
   applyAction,
+  batchApprove,
   createItem,
   editItem,
   getDetail,
@@ -48,6 +51,10 @@ export function itemsRouter({ db, clock }: Deps) {
 
   r.patch('/:id', validate(editItemSchema, 'body'), (req, res) => {
     res.json(editItem(db, clock, req.user!, parseId(req.params.id), req.valid as EditItemInput));
+  });
+
+  r.post('/batch-actions', validate(batchActionSchema, 'body'), (req, res) => {
+    res.json({ data: batchApprove(db, clock, req.user!, req.valid as BatchAction) });
   });
 
   r.post('/:id/actions', validate(actionBodySchema, 'body'), (req, res) => {

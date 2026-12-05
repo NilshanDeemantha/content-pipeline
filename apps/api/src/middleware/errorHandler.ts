@@ -37,6 +37,7 @@ export function errorHandler(logger: Logger): ErrorRequestHandler {
         ...(app.extra.reason && { reason: app.extra.reason }),
         ...(app.extra.errors && { errors: app.extra.errors }),
         ...(app.extra.current !== undefined && { current: app.extra.current }),
+        ...(app.extra.itemId !== undefined && { itemId: app.extra.itemId }),
       });
   };
 }
