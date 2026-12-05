@@ -1,0 +1,96 @@
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
+import request from 'supertest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { makeTestApp, type TestApp, type TestUser } from './helpers';
+
+let t: TestApp;
+let server: http.Server | undefined;
+const open: http.IncomingMessage[] = [];
+afterEach(async () => {
+  open.forEach((r) => r.destroy());
+  open.length = 0;
+  await new Promise((r) => (server ? server.close(r) : r(null)));
+  server = undefined;
+  t?.close();
+});
+
+/** Opens GET /events as the user and collects the text it receives. */
+async function stream(user: TestUser) {
+  if (!server) {
+    server = t.app.listen(0);
+    await new Promise((r) => server!.once('listening', r));
+  }
+  const login = await request(t.app)
+    .post('/api/v1/auth/login')
+    .set('Origin', t.config.WEB_ORIGIN)
+    .send({ email: user.email, password: user.password });
+  const cookie = (login.headers['set-cookie'] as unknown as string[])
+    .map((c) => c.split(';')[0])
+    .join('; ');
+  const port = (server.address() as AddressInfo).port;
+  const chunks: string[] = [];
+  const res = await new Promise<http.IncomingMessage>((resolve) =>
+    http.get({ port, path: '/api/v1/events', headers: { cookie } }, resolve),
+  );
+  open.push(res);
+  res.setEncoding('utf8').on('data', (c: string) => chunks.push(c));
+  return { res, text: () => chunks.join('') };
+}
+const settle = () => new Promise((r) => setTimeout(r, 100));
+
+describe('GET /events', () => {
+  it('requires a session', async () => {
+    t = makeTestApp();
+    const res = await request(t.app).get('/api/v1/events');
+    expect(res.status).toBe(401);
+  });
+
+  it('streams item.changed with the new version to a signed-in user', async () => {
+    t = makeTestApp();
+    const author = await t.factory.user({ role: 'creator' });
+    const alex = await t.factory.user({ role: 'reviewer' });
+    const item = t.factory.item({ author, status: 'in_review', reviewer: alex });
+    const s = await stream(alex);
+    expect(s.res.headers['content-type']).toContain('text/event-stream');
+
+    const agent = await t.agentFor(alex);
+    await agent
+      .post(`/api/v1/items/${item.id}/actions`)
+      .send({ action: 'approve', expectedVersion: 1 });
+    await settle();
+    expect(s.text()).toContain('event: item.changed');
+    expect(s.text()).toContain(`"id":${item.id}`);
+    expect(s.text()).toContain('"version":2');
+  });
+
+  it("does not leak another creator's draft", async () => {
+    t = makeTestApp();
+    const me = await t.factory.user({ role: 'creator' });
+    const other = await t.factory.user({ role: 'creator' });
+    const spy = await stream(other);
+    const mine = await stream(me);
+
+    const agent = await t.agentFor(me);
+    const created = await agent
+      .post('/api/v1/items')
+      .send({ title: 'Secret', description: '', assetUrl: 'https://x.example/a.png' });
+    await settle();
+    expect(mine.text()).toContain(`"id":${created.body.id}`);
+    expect(spy.text()).not.toContain(`"id":${created.body.id}`);
+  });
+
+  it("does not leak the deletion of another creator's draft", async () => {
+    t = makeTestApp();
+    const me = await t.factory.user({ role: 'creator' });
+    const other = await t.factory.user({ role: 'creator' });
+    const draft = t.factory.item({ author: me });
+    const spy = await stream(other);
+    const agent = await t.agentFor(me);
+    await agent
+      .post(`/api/v1/items/${draft.id}/actions`)
+      .send({ action: 'delete', expectedVersion: 1 });
+    await settle();
+    expect(spy.text()).not.toContain(`"id":${draft.id}`);
+  });
+});

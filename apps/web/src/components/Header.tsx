@@ -9,6 +9,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { ChevronDown, KeyRound, LogOut, Moon, Plus, Sun, Users } from 'lucide-react';
 import type { UserDto } from '@upview/shared';
 import { apiFetch } from '@/lib/api';
+import { useLive } from '@/lib/useLive';
 import { Avatar } from './ui';
 
 const Bar = styled('header')(({ theme }) => ({
@@ -53,6 +54,7 @@ export function Header({ user, onNewCampaign }: { user: UserDto; onNewCampaign?:
   const { mode, setMode } = useColorScheme();
   const dark = mode === 'dark';
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const live = useLive();
 
   async function signOut() {
     await apiFetch('/auth/logout', { method: 'POST', body: {} }).catch(() => undefined);
@@ -98,6 +100,28 @@ export function Header({ user, onNewCampaign }: { user: UserDto; onNewCampaign?:
           justifyContent: 'flex-end',
         }}
       >
+        <span
+          role="status"
+          title={live ? 'Updates arrive live' : 'Offline: reconnecting'}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 6,
+            fontSize: 12,
+            opacity: 0.85,
+          }}
+        >
+          <span
+            aria-hidden="true"
+            style={{
+              width: 8,
+              height: 8,
+              borderRadius: '50%',
+              background: live ? '#10B981' : '#94A3B8',
+            }}
+          />
+          {live ? 'Live' : 'Offline'}
+        </span>
         <Btn
           type="button"
           aria-label="Dark mode"

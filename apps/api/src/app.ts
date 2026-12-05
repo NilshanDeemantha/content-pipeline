@@ -12,6 +12,8 @@ import { csrf } from './middleware/csrf';
 import { requireAuth } from './middleware/auth';
 import { itemsRouter } from './routes/items';
 import { healthRouter } from './routes/health';
+import { eventsRouter } from './routes/events';
+import { createEvents, type Events } from './services/events';
 import { reviewersRouter, usersRouter } from './routes/users';
 
 export type Deps = {
@@ -19,12 +21,14 @@ export type Deps = {
   clock: Clock;
   config: Config;
   logger?: Logger;
+  events?: Events;
   /** Lets tests mount extra routes under /api/v1. */
   mount?: (router: Router) => void;
 };
 
 export function createApp(deps: Deps): express.Express {
   const logger = deps.logger ?? createLogger(deps.config);
+  const events = deps.events ?? createEvents();
   const app = express();
   app.disable('x-powered-by');
 
@@ -41,7 +45,8 @@ export function createApp(deps: Deps): express.Express {
   // Everything below needs a signed-in user (and a changed temporary password).
   v1.use(requireAuth(deps.db, deps.clock));
   v1.use('/users', usersRouter(deps));
-  v1.use('/items', itemsRouter(deps));
+  v1.use('/items', itemsRouter({ ...deps, events }));
+  v1.use('/events', eventsRouter(events));
   v1.use('/reviewers', reviewersRouter(deps));
   app.use('/api/v1', v1);
 
