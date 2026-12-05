@@ -28,6 +28,9 @@ import {
 import { useCollapsed } from '@/lib/useCollapsed';
 import { useDebounced } from '@/lib/useDebounced';
 import { useRequireUser } from '@/lib/useRequireUser';
+import { ItemDrawer } from '@/components/ItemDrawer';
+import { NewCampaignDialog } from '@/components/dialogs/Dialogs';
+import { useCreateItem } from '@/lib/mutations';
 
 const Main = styled('main')({
   maxWidth: 1560,
@@ -112,6 +115,10 @@ function BoardBody({
   setFilters,
 }: BodyProps) {
   const router = useRouter();
+  const sp = useSearchParams();
+  const openId = Number(sp.get('item')) || null;
+  const [creating, setCreating] = useState(false);
+  const create = useCreateItem();
   const [collapsed, toggle] = useCollapsed(me.id);
   // Typing filters instantly over what is loaded; the URL carries the same text.
   const live: Filters = { ...filters, q: qInput };
@@ -159,7 +166,12 @@ function BoardBody({
   const searchFailed = !!nq && search.isError;
   const searchCapped = !!nq && (search.data?.page.total ?? 0) > SEARCH_PAGE_SIZE;
 
+  const closeDrawer = () => {
+    const q = filtersToSearchParams(live).toString();
+    router.replace(q ? `/board?${q}` : '/board', { scroll: false });
+  };
   const onOpen = (id: number) =>
+    id > 0 &&
     router.push(
       `/board?${new URLSearchParams([...filtersToSearchParams(live), ['item', String(id)]])}`,
       { scroll: false },
@@ -195,7 +207,7 @@ function BoardBody({
 
   return (
     <>
-      <Header user={me} />
+      <Header user={me} onNewCampaign={() => setCreating(true)} />
       <Main>
         <Toolbar
           filters={live}
@@ -282,6 +294,12 @@ function BoardBody({
           </>
         )}
       </Main>
+      {openId && <ItemDrawer id={openId} onClose={closeDrawer} />}
+      <NewCampaignDialog
+        open={creating}
+        onClose={() => setCreating(false)}
+        onCreate={(v) => create.mutate({ ...v, author: { id: me.id, name: me.name } })}
+      />
     </>
   );
 }
