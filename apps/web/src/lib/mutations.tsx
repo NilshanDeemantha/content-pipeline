@@ -117,16 +117,21 @@ function useReportError() {
       action:
         m.retry && retry
           ? (key) => (
-              <Button
-                color="inherit"
-                size="small"
-                onClick={() => {
-                  closeSnackbar(key);
-                  retry();
-                }}
-              >
-                Retry
-              </Button>
+              <>
+                <Button
+                  color="inherit"
+                  size="small"
+                  onClick={() => {
+                    closeSnackbar(key);
+                    retry();
+                  }}
+                >
+                  Retry
+                </Button>
+                <Button color="inherit" size="small" onClick={() => closeSnackbar(key)}>
+                  Dismiss
+                </Button>
+              </>
             )
           : undefined,
     });
