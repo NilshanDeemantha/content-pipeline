@@ -1,6 +1,13 @@
-import { redirect } from 'next/navigation';
+'use client';
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { useRequireUser } from '@/lib/useRequireUser';
 
-// Only the sign-in page exists so far; Task 12/13 turn this into the auth-aware redirect.
 export default function Home() {
-  redirect('/login');
+  const router = useRouter();
+  const user = useRequireUser();
+  useEffect(() => {
+    if (user) router.replace('/board');
+  }, [user, router]);
+  return null;
 }

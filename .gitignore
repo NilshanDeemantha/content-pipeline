@@ -16,3 +16,4 @@ docs/HANDOFF.md
 apps/web/.next
 apps/web/next-env.d.ts
 *.tsbuildinfo
+apps/web/AGENTS.md
