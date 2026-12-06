@@ -1,0 +1,59 @@
+'use client';
+import { useState } from 'react';
+import Button from '@mui/material/Button';
+import Dialog from '@mui/material/Dialog';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
+import DialogTitle from '@mui/material/DialogTitle';
+import TextField from '@mui/material/TextField';
+
+type Base = { open: boolean; onClose: () => void };
+
+export function CommentDialog({
+  open,
+  onClose,
+  title,
+  required,
+  confirmLabel,
+  onConfirm,
+}: Base & {
+  title: string;
+  required: boolean;
+  confirmLabel: string;
+  onConfirm: (comment: string) => void;
+}) {
+  const [c, setC] = useState('');
+  const bad = required && !c.trim();
+  return (
+    <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
+      <DialogTitle>{title}</DialogTitle>
+      <DialogContent>
+        <TextField
+          autoFocus
+          fullWidth
+          multiline
+          minRows={3}
+          margin="dense"
+          label={required ? 'Comment (required)' : 'Comment (optional)'}
+          value={c}
+          onChange={(e) => setC(e.target.value)}
+          slotProps={{ htmlInput: { maxLength: 1000 } }}
+        />
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose}>Cancel</Button>
+        <Button
+          variant="contained"
+          disabled={bad}
+          onClick={() => {
+            onConfirm(c.trim());
+            setC('');
+            onClose();
+          }}
+        >
+          {confirmLabel}
+        </Button>
+      </DialogActions>
+    </Dialog>
+  );
+}

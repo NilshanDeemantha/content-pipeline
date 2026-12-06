@@ -33,11 +33,7 @@ export function Providers({ children }: { children: ReactNode }) {
         <CssBaseline />
         <QueryClientProvider client={client}>
           <UnauthenticatedRedirect />
-          <SnackbarProvider
-            maxSnack={3}
-            anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
-            style={{ marginTop: 56 }}
-          >
+          <SnackbarProvider maxSnack={3} anchorOrigin={{ vertical: 'top', horizontal: 'right' }}>
             {children}
           </SnackbarProvider>
         </QueryClientProvider>

@@ -60,11 +60,13 @@ apps/
     src/{routes,services,domain,repositories,db,middleware,auth}
     test/   API integration tests (fresh SQLite file per test file)
   web/      Next.js 16 App Router (client components), MUI, TanStack Query
-    src/{app,components,lib}
+    src/{app,components,lib,theme}
 packages/shared/   Zod schemas, DTO types, search rule (used by both apps)
 scripts/           setup + sample-data seeding (also called by the e2e global setup)
 tests/e2e/         Playwright flows
 ```
+
+**Frontend structure:** pages in `app/` only render a component. Every component has its own folder (`components/ItemCard/ItemCard.tsx`, `styles.ts` with all its `styled()` pieces, `index.ts`). All colours, for light and dark mode, live in one file, `src/theme/colors.ts`. The MUI theme exposes them as CSS variables, and styles read them through `app(theme)`, so switching mode updates every component at once. ESLint rejects colour values anywhere else, and rejects inline `style` / `sx` props.
 
 ## State machine
 
