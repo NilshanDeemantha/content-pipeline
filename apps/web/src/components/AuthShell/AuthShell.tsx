@@ -68,7 +68,8 @@ export function AuthShell({
       </Side>
       <Main>
         <ThemeToggle
-          type="button"
+          variant="ghost"
+          iconOnly
           onClick={() => setMode(dark ? 'light' : 'dark')}
           aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
         >

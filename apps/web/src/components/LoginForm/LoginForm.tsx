@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { Eye, EyeOff, Lock, Mail } from 'lucide-react';
 import type { UserDto } from '@upview/shared';
+import { Button } from '@/components/Button';
 import { AuthShell } from '@/components/AuthShell';
 import {
   AuthBanner,
@@ -20,7 +21,6 @@ import {
   Note,
   RevealButton,
   StatusText,
-  Submit,
   type Banner,
 } from '@/components/AuthForm';
 import { ApiError, apiFetch } from '@/lib/api';
@@ -175,7 +175,8 @@ export function LoginForm() {
               aria-describedby={passErr ? 'lpass-err' : undefined}
             />
             <RevealButton
-              type="button"
+              variant="ghost"
+              iconOnly
               onClick={() => setShow(!show)}
               aria-label={show ? 'Hide password' : 'Show password'}
               aria-pressed={show}
@@ -189,9 +190,9 @@ export function LoginForm() {
           <Checkbox type="checkbox" checked={remember} onChange={() => setRemember(!remember)} />
           Keep me signed in for 7 days
         </CheckboxLabel>
-        <Submit type="submit" disabled={busy}>
+        <Button variant="primary" type="submit" disabled={busy}>
           {busy ? 'Signing in…' : 'Sign in'}
-        </Submit>
+        </Button>
       </Form>
 
       <Note>

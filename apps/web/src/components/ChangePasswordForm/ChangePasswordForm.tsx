@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { Eye, EyeOff, Lock } from 'lucide-react';
 import type { UserDto } from '@upview/shared';
+import { Button } from '@/components/Button';
 import { AuthShell } from '@/components/AuthShell';
 import {
   AuthBanner,
@@ -12,13 +13,11 @@ import {
   Form,
   Heading,
   Label,
-  LinkButton,
   Muted,
   Note,
   RevealButton,
   Rule,
   Rules,
-  Submit,
   type Banner,
 } from '@/components/AuthForm';
 import { SrOnly } from '@/components/Code';
@@ -173,7 +172,8 @@ export function ChangePasswordForm() {
               aria-describedby="cp-rules"
             />
             <RevealButton
-              type="button"
+              variant="ghost"
+              iconOnly
               onClick={() => setShow(!show)}
               aria-label={show ? 'Hide passwords' : 'Show passwords'}
               aria-pressed={show}
@@ -205,16 +205,16 @@ export function ChangePasswordForm() {
             </Rule>
           ))}
         </Rules>
-        <Submit type="submit" disabled={busy}>
+        <Button variant="primary" type="submit" disabled={busy}>
           {busy ? 'Saving…' : 'Save and continue'}
-        </Submit>
+        </Button>
       </Form>
 
       <Note>
         Not you?{' '}
-        <LinkButton type="button" onClick={signOut}>
+        <Button variant="link" onClick={signOut}>
           Sign out
-        </LinkButton>
+        </Button>
       </Note>
     </AuthShell>
   );

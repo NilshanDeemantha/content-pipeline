@@ -1,6 +1,6 @@
 'use client';
+import { Button } from '@/components/Button';
 import { useState } from 'react';
-import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
@@ -50,7 +50,7 @@ export function NewCampaignDialog({
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>Cancel</Button>
-        <Button variant="contained" onClick={submit}>
+        <Button variant="primary" onClick={submit}>
           Create draft
         </Button>
       </DialogActions>

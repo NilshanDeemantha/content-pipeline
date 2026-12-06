@@ -1,5 +1,6 @@
 'use client';
-import { BackLink, Code, Main, Text, Title } from './styles';
+import { ButtonLink } from '@/components/Button';
+import { Code, Main, Text, Title } from './styles';
 
 const COPY = {
   404: {
@@ -17,7 +18,9 @@ export function ErrorPage({ kind }: { kind: 404 | 403 }) {
         <Code>{kind}</Code>
         <Title>{COPY[kind].title}</Title>
         <Text>{COPY[kind].text}</Text>
-        <BackLink href="/board">Back to the board</BackLink>
+        <ButtonLink variant="primary" href="/board">
+          Back to the board
+        </ButtonLink>
       </div>
     </Main>
   );

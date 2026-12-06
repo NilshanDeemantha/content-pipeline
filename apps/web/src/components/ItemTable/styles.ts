@@ -1,4 +1,5 @@
 import { styled } from '@mui/material/styles';
+import { Button } from '@/components/Button';
 import { app } from '@/theme';
 
 export const Wrap = styled('div')(({ theme }) => ({
@@ -31,24 +32,18 @@ export const Table = styled('table')(({ theme }) => ({
   '& tbody tr:hover td': { background: app(theme).subtle },
 }));
 
-export const SortBtn = styled('button')(({ theme }) => ({
-  all: 'unset',
-  cursor: 'pointer',
+export const SortBtn = styled(Button)({
   display: 'inline-flex',
   alignItems: 'center',
   gap: 4,
   minHeight: 24,
-  '&:focus-visible': { outline: `2px solid ${app(theme).focus}`, outlineOffset: 2 },
-}));
+});
 
 export const TitleCell = styled('td')({ maxWidth: 320 });
 
-export const TitleBtn = styled('button')(({ theme }) => ({
-  all: 'unset',
-  cursor: 'pointer',
+export const TitleBtn = styled(Button)(({ theme }) => ({
   fontWeight: 600,
   '&:hover': { color: app(theme).primaryText },
-  '&:focus-visible': { outline: `2px solid ${app(theme).focus}`, outlineOffset: 2 },
 }));
 
 export const Description = styled('div')(({ theme }) => ({

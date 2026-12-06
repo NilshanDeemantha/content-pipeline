@@ -3,7 +3,12 @@ import { app } from '@/theme';
 
 export const Main = styled('main')({ maxWidth: 1100, margin: '0 auto', padding: 24 });
 
-export const TitleRow = styled('div')({ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' });
+export const TitleRow = styled('div')({
+  display: 'flex',
+  alignItems: 'center',
+  gap: 12,
+  flexWrap: 'wrap',
+});
 
 export const Title = styled('h1')({ margin: 0, flex: 1 });
 

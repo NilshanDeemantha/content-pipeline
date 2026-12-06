@@ -13,7 +13,12 @@ export const Panel = styled(Drawer)(({ theme }) => ({
 /** Narrow body for the loading and error states. */
 export const StateBody = styled('div')({ padding: 24, width: 360 });
 
-export const Body = styled('div')({ padding: 24, display: 'flex', flexDirection: 'column', gap: 16 });
+export const Body = styled('div')({
+  padding: 24,
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 16,
+});
 
 export const Head = styled('div')({ display: 'flex', alignItems: 'center', gap: 8 });
 

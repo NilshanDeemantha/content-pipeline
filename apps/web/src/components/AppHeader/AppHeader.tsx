@@ -8,6 +8,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { ChevronDown, KeyRound, LogOut, Moon, Plus, Sun, Users } from 'lucide-react';
 import type { UserDto } from '@upview/shared';
 import { Avatar } from '@/components/Avatar';
+import { Button, ButtonLink } from '@/components/Button';
 import { apiFetch } from '@/lib/api';
 import { useLive } from '@/lib/useLive';
 import {
@@ -16,8 +17,6 @@ import {
   Brand,
   BrandName,
   BrandSub,
-  Btn,
-  LinkBtn,
   LiveDot,
   LiveStatus,
   Logo,
@@ -25,7 +24,6 @@ import {
   MenuHead,
   MenuName,
   MenuRow,
-  Primary,
   UserBtn,
   UserName,
   UserRole,
@@ -65,27 +63,26 @@ export function AppHeader({ user, onNewCampaign }: { user: UserDto; onNewCampaig
           <LiveDot aria-hidden="true" live={live} />
           {live ? 'Live' : 'Offline'}
         </LiveStatus>
-        <Btn
-          type="button"
+        <Button
+          iconOnly
           aria-label="Dark mode"
           aria-pressed={dark}
           title={dark ? 'Switch to light mode' : 'Switch to dark mode'}
           onClick={() => setMode(dark ? 'light' : 'dark')}
         >
           {dark ? <Sun size={16} /> : <Moon size={16} />}
-        </Btn>
+        </Button>
         {user.role === 'lead' && (
-          <LinkBtn href="/users">
+          <ButtonLink href="/users">
             <Users size={16} /> Users
-          </LinkBtn>
+          </ButtonLink>
         )}
         {user.role === 'creator' && onNewCampaign && (
-          <Primary type="button" onClick={onNewCampaign}>
+          <Button variant="primary" onClick={onNewCampaign}>
             <Plus size={16} /> New campaign
-          </Primary>
+          </Button>
         )}
         <UserBtn
-          type="button"
           aria-haspopup="menu"
           aria-expanded={!!anchor}
           onClick={(e: MouseEvent<HTMLElement>) => setAnchor(e.currentTarget)}

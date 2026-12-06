@@ -1,6 +1,6 @@
 'use client';
+import { Button } from '@/components/Button';
 import { useState } from 'react';
-import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
@@ -35,7 +35,7 @@ export function TempPasswordDialog({
           {copied ? 'Copied' : 'Copy'}
         </Button>
         <Button
-          variant="contained"
+          variant="primary"
           onClick={() => {
             setCopied(false);
             onClose();

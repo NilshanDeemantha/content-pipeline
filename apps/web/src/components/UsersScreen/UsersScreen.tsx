@@ -1,6 +1,6 @@
 'use client';
+import { Button } from '@/components/Button';
 import { useState } from 'react';
-import Button from '@mui/material/Button';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSnackbar } from 'notistack';
 import type { UserDto } from '@upview/shared';
@@ -92,7 +92,7 @@ export function UsersScreen() {
       <Main>
         <TitleRow>
           <Title>Users</Title>
-          <Button variant="contained" onClick={() => setAdding(true)}>
+          <Button variant="primary" onClick={() => setAdding(true)}>
             Add user
           </Button>
         </TitleRow>
@@ -100,8 +100,9 @@ export function UsersScreen() {
           {FILTERS.map((f) => (
             <Button
               key={f}
-              size="small"
-              variant={f === filter ? 'contained' : 'outlined'}
+              size="sm"
+              variant="pill"
+              selected={f === filter}
               aria-pressed={f === filter}
               onClick={() => setFilter(f)}
             >

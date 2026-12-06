@@ -1,4 +1,5 @@
 import { styled } from '@mui/material/styles';
+import { Button } from '@/components/Button';
 import { app } from '@/theme';
 
 export const Main = styled('main')({
@@ -21,23 +22,6 @@ export const Notice = styled('div', { shouldForwardProp: (p) => p !== 'tone' })<
   }),
 );
 
-export const Ghost = styled('button', { shouldForwardProp: (p) => p !== 'spaced' })<{
-  spaced?: boolean;
-}>(({ theme, spaced }) => ({
-  minHeight: 44,
-  padding: '0 16px',
-  marginTop: spaced ? 16 : 0,
-  borderRadius: 8,
-  border: `1px solid ${app(theme).border}`,
-  background: app(theme).surface,
-  color: 'inherit',
-  font: 'inherit',
-  fontWeight: 600,
-  cursor: 'pointer',
-  '&:hover': { background: app(theme).subtle, borderColor: app(theme).borderStrong },
-  '&:disabled': { opacity: 0.6, cursor: 'progress' },
-}));
-
 export const Empty = styled('div')(({ theme }) => ({
   border: `1px dashed ${app(theme).borderStrong}`,
   borderRadius: 12,
@@ -45,6 +29,7 @@ export const Empty = styled('div')(({ theme }) => ({
   textAlign: 'center',
 }));
 export const EmptyTitle = styled('div')({ fontWeight: 600, fontSize: 15 });
+export const EmptyAction = styled(Button)({ marginTop: 16 });
 export const EmptyText = styled('div')(({ theme }) => ({ color: app(theme).muted, marginTop: 4 }));
 
 export const TableFooter = styled('footer')(({ theme }) => ({

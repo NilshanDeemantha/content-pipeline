@@ -1,6 +1,6 @@
 'use client';
+import { Button } from '@/components/Button';
 import { useRef } from 'react';
-import Button from '@mui/material/Button';
 import {
   useMutation,
   useMutationState,
@@ -119,8 +119,8 @@ function useReportError() {
           ? (key) => (
               <>
                 <Button
-                  color="inherit"
-                  size="small"
+                  variant="text"
+                  size="sm"
                   onClick={() => {
                     closeSnackbar(key);
                     retry();
@@ -128,7 +128,7 @@ function useReportError() {
                 >
                   Retry
                 </Button>
-                <Button color="inherit" size="small" onClick={() => closeSnackbar(key)}>
+                <Button variant="text" size="sm" onClick={() => closeSnackbar(key)}>
                   Dismiss
                 </Button>
               </>

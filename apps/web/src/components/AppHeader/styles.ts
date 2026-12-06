@@ -1,6 +1,6 @@
-import Link from 'next/link';
 import MenuItem from '@mui/material/MenuItem';
-import { styled, type Theme } from '@mui/material/styles';
+import { styled } from '@mui/material/styles';
+import { Button } from '@/components/Button';
 import { app } from '@/theme';
 
 export const Bar = styled('header')(({ theme }) => ({
@@ -65,36 +65,7 @@ export const LiveDot = styled('span', { shouldForwardProp: (p) => p !== 'live' }
   background: live ? app(theme).live.dot : app(theme).live.off,
 }));
 
-const button = ({ theme }: { theme: Theme }) => ({
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  gap: 8,
-  minHeight: 44,
-  minWidth: 44,
-  padding: '0 12px',
-  borderRadius: 8,
-  border: `1px solid ${app(theme).border}`,
-  background: app(theme).surface,
-  color: app(theme).text,
-  font: 'inherit',
-  fontWeight: 600,
-  cursor: 'pointer',
-  textDecoration: 'none',
-  '&:hover': { background: app(theme).subtle, borderColor: app(theme).borderStrong },
-});
-
-export const Btn = styled('button')(button);
-export const LinkBtn = styled(Link)(button);
-
-export const Primary = styled(Btn)(({ theme }) => ({
-  background: app(theme).primary,
-  borderColor: app(theme).primary,
-  color: app(theme).onPrimary,
-  '&:hover': { background: app(theme).primaryHover, borderColor: app(theme).primaryHover },
-}));
-
-export const UserBtn = styled(Btn)({ borderRadius: 999, padding: '0 10px 0 6px', gap: 10 });
+export const UserBtn = styled(Button)({ borderRadius: 999, padding: '0 10px 0 6px', gap: 10 });
 export const UserText = styled('span')({ textAlign: 'left', lineHeight: 1.2 });
 export const UserName = styled('span')({ display: 'block', fontSize: 13 });
 export const UserRole = styled('span')(({ theme }) => ({

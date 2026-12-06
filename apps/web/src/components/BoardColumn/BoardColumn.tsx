@@ -1,11 +1,12 @@
 'use client';
 import { ChevronsLeft, ChevronsRight } from 'lucide-react';
 import type { ItemDto } from '@upview/shared';
+import { Button } from '@/components/Button';
 import { Mono } from '@/components/Code';
 import { ItemCard } from '@/components/ItemCard';
 import { StatusDot } from '@/components/StatusPill';
 import { STATUS_LABEL, type ColumnStatus } from '@/lib/board-logic';
-import { Bar, BarLabel, Col, Count, Empty, Head, IconBtn, More, Note, Title } from './styles';
+import { Bar, BarLabel, Col, Count, Empty, Head, IconBtn, Note, Title } from './styles';
 
 export type ColumnProps = {
   status: ColumnStatus;
@@ -35,7 +36,7 @@ export function BoardColumn({
   if (collapsed) {
     return (
       <Bar
-        type="button"
+        variant="unstyled"
         aria-expanded={false}
         aria-label={`Expand ${label} column`}
         title={`Expand ${label} column`}
@@ -55,7 +56,9 @@ export function BoardColumn({
         <Title>{label}</Title>
         <Count title="Total">{count}</Count>
         <IconBtn
-          type="button"
+          variant="ghost"
+          size="sm"
+          iconOnly
           aria-expanded={true}
           aria-label={`Collapse ${label} column`}
           title={`Collapse ${label} column`}
@@ -69,9 +72,9 @@ export function BoardColumn({
         <ItemCard key={i.id} item={i} onOpen={onOpen} />
       ))}
       {more && (
-        <More type="button" disabled={more.loading} onClick={more.onClick}>
+        <Button variant="dashed" disabled={more.loading} onClick={more.onClick}>
           {more.label}
-        </More>
+        </Button>
       )}
       {note && <Note role="status">{note}</Note>}
     </Col>

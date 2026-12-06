@@ -1,6 +1,6 @@
 'use client';
+import { Button } from '@/components/Button';
 import { useEffect, useRef, useState } from 'react';
-import Button from '@mui/material/Button';
 import TextField from '@mui/material/TextField';
 import { ApiError } from '@/lib/api';
 import { useEditItem, useItemAction, useItemDetail } from '@/lib/mutations';
@@ -163,11 +163,13 @@ export function ItemDrawer({ id, onClose }: { id: number; onClose: () => void })
           onChange={(e) => setDraft({ ...draft, assetUrl: e.target.value })}
         />
         {!editable && (
-          <LockNote>Locked: only the author can edit, and only in Draft or Changes requested.</LockNote>
+          <LockNote>
+            Locked: only the author can edit, and only in Draft or Changes requested.
+          </LockNote>
         )}
         {editable && (
           <Row>
-            <Button variant="contained" disabled={!dirty || edit.isPending} onClick={() => save()}>
+            <Button variant="primary" disabled={!dirty || edit.isPending} onClick={() => save()}>
               Save
             </Button>
             <Button disabled={!dirty} onClick={() => rebase(d)}>
@@ -182,8 +184,7 @@ export function ItemDrawer({ id, onClose }: { id: number; onClose: () => void })
           {actions.map((a) => (
             <Button
               key={a.action}
-              variant={a.action === 'delete' ? 'outlined' : 'contained'}
-              color={a.action === 'delete' ? 'error' : 'primary'}
+              variant={a.action === 'delete' ? 'dangerOutline' : 'primary'}
               disabled={!a.allowed || dirty}
               title={
                 a.allowed

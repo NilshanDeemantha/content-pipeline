@@ -1,5 +1,5 @@
 'use client';
-import Button from '@mui/material/Button';
+import { Button } from '@/components/Button';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
@@ -50,7 +50,7 @@ export function EditConflictDialog({
         <Button onClick={onClose}>Keep editing</Button>
         <Button onClick={onUseLatest}>Use latest</Button>
         {canOverwrite && (
-          <Button variant="contained" color="warning" onClick={onOverwrite}>
+          <Button variant="warning" onClick={onOverwrite}>
             Overwrite with mine
           </Button>
         )}

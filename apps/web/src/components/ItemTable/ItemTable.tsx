@@ -6,16 +6,7 @@ import { FaintMono, IdChip } from '@/components/Code';
 import { StatusPill } from '@/components/StatusPill';
 import type { Filters, SortKey } from '@/lib/board-logic';
 import { relativeTime } from '@/lib/format';
-import {
-  Description,
-  Person,
-  Reviews,
-  SortBtn,
-  Table,
-  TitleBtn,
-  TitleCell,
-  Wrap,
-} from './styles';
+import { Description, Person, Reviews, SortBtn, Table, TitleBtn, TitleCell, Wrap } from './styles';
 
 export type TableProps = {
   items: ItemDto[];
@@ -31,7 +22,7 @@ export function ItemTable({ items, filters, onSort, onOpen }: TableProps) {
         filters.sort === key ? (filters.order === 'asc' ? 'ascending' : 'descending') : 'none'
       }
     >
-      <SortBtn type="button" onClick={() => onSort(key)}>
+      <SortBtn variant="unstyled" onClick={() => onSort(key)}>
         {label}
         {filters.sort === key &&
           (filters.order === 'asc' ? <ArrowUp size={12} /> : <ArrowDown size={12} />)}
@@ -60,7 +51,7 @@ export function ItemTable({ items, filters, onSort, onOpen }: TableProps) {
                 <IdChip>{i.code}</IdChip>
               </td>
               <TitleCell>
-                <TitleBtn type="button" onClick={() => onOpen(i.id)}>
+                <TitleBtn variant="unstyled" onClick={() => onOpen(i.id)}>
                   {i.title}
                 </TitleBtn>
                 <Description>{i.description}</Description>

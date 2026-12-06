@@ -2,6 +2,7 @@
 import { useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { normalizeQuery, type Status } from '@upview/shared';
+import { Button } from '@/components/Button';
 import { AppHeader } from '@/components/AppHeader';
 import { Board } from '@/components/Board';
 import { ItemDrawer } from '@/components/ItemDrawer';
@@ -34,7 +35,7 @@ import {
   Empty,
   EmptyText,
   EmptyTitle,
-  Ghost,
+  EmptyAction,
   Main,
   Notice,
   ShowingCount,
@@ -219,16 +220,14 @@ function BoardBody({
           <Empty>
             <EmptyTitle>No campaigns match these filters</EmptyTitle>
             <EmptyText>Try clearing the search or switching the status filter.</EmptyText>
-            <Ghost
-              type="button"
-              spaced
+            <EmptyAction
               onClick={() => {
                 setQInput('');
                 router.replace('/board');
               }}
             >
               Clear filters
-            </Ghost>
+            </EmptyAction>
           </Empty>
         ) : live.view === 'board' ? (
           <Board
@@ -248,9 +247,9 @@ function BoardBody({
               <ShowingCount aria-live="polite">Showing {visible.length} campaigns</ShowingCount>
               {note && <span role="status">{note}</span>}
               {more && (
-                <Ghost type="button" disabled={more.loading} onClick={more.onClick}>
+                <Button disabled={more.loading} onClick={more.onClick}>
                   {more.label}
-                </Ghost>
+                </Button>
               )}
             </TableFooter>
           </>

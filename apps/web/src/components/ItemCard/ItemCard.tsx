@@ -14,7 +14,7 @@ export function ItemCard({ item, onOpen }: { item: ItemDto; onOpen: (id: number)
         <IdChip>v{item.version}</IdChip>
       </Chips>
       <Title>
-        <Open type="button" onClick={() => onOpen(item.id)}>
+        <Open variant="unstyled" onClick={() => onOpen(item.id)}>
           {item.title}
         </Open>
       </Title>

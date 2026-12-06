@@ -1,12 +1,12 @@
 'use client';
 import { Columns3, Lock, Table2, UserRound } from 'lucide-react';
 import type { Role, Status } from '@upview/shared';
+import { Button } from '@/components/Button';
 import { SrOnlyLabel } from '@/components/Code';
 import { StatusDot } from '@/components/StatusPill';
 import { COLUMN_STATUSES, STATUS_LABEL, type Filters } from '@/lib/board-logic';
 import {
   Divider,
-  PillBtn,
   PillCount,
   Pills,
   PrivacyNote,
@@ -16,7 +16,6 @@ import {
   SearchIcon,
   SearchInput,
   Seg,
-  SegBtn,
   Select,
   Spacer,
 } from './styles';
@@ -74,54 +73,54 @@ export function Toolbar({
         </Select>
         <Spacer />
         <Seg role="group" aria-label="View mode">
-          <SegBtn
-            type="button"
-            on={filters.view === 'board'}
+          <Button
+            variant="segment"
+            selected={filters.view === 'board'}
             aria-pressed={filters.view === 'board'}
             onClick={() => onPatch({ view: 'board' })}
           >
             <Columns3 size={16} /> Board
-          </SegBtn>
-          <SegBtn
-            type="button"
-            on={filters.view === 'table'}
+          </Button>
+          <Button
+            variant="segment"
+            selected={filters.view === 'table'}
             aria-pressed={filters.view === 'table'}
             onClick={() => onPatch({ view: 'table' })}
           >
             <Table2 size={16} /> Table
-          </SegBtn>
+          </Button>
         </Seg>
       </Row>
       <Pills role="group" aria-label="Filter by status">
-        <PillBtn
-          type="button"
-          on={filters.status === 'all'}
+        <Button
+          variant="pill"
+          selected={filters.status === 'all'}
           aria-pressed={filters.status === 'all'}
           onClick={() => onPatch({ status: 'all' })}
         >
           All <PillCount>{counts.all}</PillCount>
-        </PillBtn>
+        </Button>
         {statuses.map((s) => (
-          <PillBtn
+          <Button
             key={s}
-            type="button"
-            on={filters.status === s}
+            variant="pill"
+            selected={filters.status === s}
             aria-pressed={filters.status === s}
             onClick={() => onPatch({ status: s })}
           >
             <StatusDot status={s} /> {STATUS_LABEL[s]} <PillCount>{counts[s]}</PillCount>
-          </PillBtn>
+          </Button>
         ))}
         <Divider aria-hidden="true" />
-        <PillBtn
-          type="button"
-          on={filters.mine}
+        <Button
+          variant="pill"
+          selected={filters.mine}
           aria-pressed={filters.mine}
           onClick={() => onPatch({ mine: !filters.mine })}
         >
           <UserRound size={14} /> {role === 'creator' ? 'My campaigns' : 'Assigned to me'}{' '}
           <PillCount>{mineCount}</PillCount>
-        </PillBtn>
+        </Button>
       </Pills>
       {role === 'creator' && (
         <PrivacyNote>

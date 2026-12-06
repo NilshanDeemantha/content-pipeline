@@ -1,5 +1,5 @@
 'use client';
-import Button from '@mui/material/Button';
+import { Button } from '@/components/Button';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
@@ -21,7 +21,7 @@ export function ActionConflictDialog({
         {latest && ` It is now ${latest.status.replace(/_/g, ' ')}.`}
       </DialogContent>
       <DialogActions>
-        <Button variant="contained" onClick={onClose}>
+        <Button variant="primary" onClick={onClose}>
           Show latest
         </Button>
       </DialogActions>

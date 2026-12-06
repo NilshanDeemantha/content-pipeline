@@ -3,7 +3,12 @@ import { app } from '@/theme';
 
 export const Heading = styled('h3')({ margin: '8px 0' });
 
-export const Row = styled('div')({ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 0' });
+export const Row = styled('div')({
+  display: 'flex',
+  alignItems: 'center',
+  gap: 8,
+  padding: '4px 0',
+});
 
 export const Verdict = styled('small', { shouldForwardProp: (p) => p !== 'verdict' })<{
   verdict: 'approve' | 'request_changes' | null;

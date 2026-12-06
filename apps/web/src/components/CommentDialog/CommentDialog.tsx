@@ -1,6 +1,6 @@
 'use client';
+import { Button } from '@/components/Button';
 import { useState } from 'react';
-import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
@@ -43,7 +43,7 @@ export function CommentDialog({
       <DialogActions>
         <Button onClick={onClose}>Cancel</Button>
         <Button
-          variant="contained"
+          variant="primary"
           disabled={bad}
           onClick={() => {
             onConfirm(c.trim());

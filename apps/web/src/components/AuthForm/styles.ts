@@ -1,5 +1,6 @@
 import { styled } from '@mui/material/styles';
 import { AlertCircle } from 'lucide-react';
+import { Button } from '@/components/Button';
 import { app } from '@/theme';
 
 export const Heading = styled('h1')({ margin: '0 0 4px', fontSize: 24, lineHeight: 1.25 });
@@ -31,36 +32,7 @@ export const Field = styled('div')(({ theme }) => ({
 }));
 
 /** Show / hide password button inside a Field. */
-export const RevealButton = styled('button')(({ theme }) => ({
-  position: 'absolute',
-  right: 0,
-  minWidth: 44,
-  minHeight: 44,
-  border: 0,
-  background: 'transparent',
-  borderRadius: 6,
-  color: app(theme).muted,
-  cursor: 'pointer',
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-}));
-
-export const Submit = styled('button')(({ theme }) => ({
-  minHeight: 44,
-  borderRadius: 8,
-  border: `1px solid ${app(theme).primary}`,
-  background: app(theme).primary,
-  color: app(theme).onPrimary,
-  font: 'inherit',
-  fontWeight: 600,
-  cursor: 'pointer',
-  '&:hover:not(:disabled)': {
-    background: app(theme).primaryHover,
-    borderColor: app(theme).primaryHover,
-  },
-  '&:disabled': { opacity: 0.6, cursor: 'progress' },
-}));
+export const RevealButton = styled(Button)({ position: 'absolute', right: 0 });
 
 export const Alert = styled('div', { shouldForwardProp: (p) => p !== 'tone' })<{
   tone: 'err' | 'warn';
@@ -136,16 +108,4 @@ export const Rule = styled('li', { shouldForwardProp: (p) => p !== 'state' })<{
 }>(({ theme, state }) => ({
   color:
     state === 'ok' ? app(theme).success.text : state === 'bad' ? app(theme).danger.text : undefined,
-}));
-
-export const LinkButton = styled('button')(({ theme }) => ({
-  border: 0,
-  background: 'none',
-  padding: 0,
-  color: app(theme).primaryText,
-  font: 'inherit',
-  fontWeight: 600,
-  cursor: 'pointer',
-  textDecoration: 'underline',
-  minHeight: 24,
 }));

@@ -1,4 +1,5 @@
 import { styled } from '@mui/material/styles';
+import { Button } from '@/components/Button';
 import { app, type StepTone } from '@/theme';
 
 export const Root = styled('div')(({ theme }) => ({
@@ -101,21 +102,7 @@ export const Main = styled('main')({
   '@media (max-width:900px)': { justifyContent: 'flex-start', padding: '72px 20px 32px' },
 });
 
-export const ThemeToggle = styled('button')(({ theme }) => ({
-  position: 'absolute',
-  top: 16,
-  right: 16,
-  minWidth: 44,
-  minHeight: 44,
-  border: 0,
-  background: 'transparent',
-  borderRadius: 6,
-  color: app(theme).muted,
-  cursor: 'pointer',
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-}));
+export const ThemeToggle = styled(Button)({ position: 'absolute', top: 16, right: 16 });
 
 export const Content = styled('div')({
   width: '100%',

@@ -4,7 +4,10 @@ import { app } from '@/theme';
 
 const notStatus = { shouldForwardProp: (p: PropertyKey) => p !== 'status' };
 
-export const StatusDot = styled('span', notStatus)<{ status: Status }>(({ theme, status }) => ({
+export const StatusDot = styled(
+  'span',
+  notStatus,
+)<{ status: Status }>(({ theme, status }) => ({
   width: 8,
   height: 8,
   borderRadius: '50%',
@@ -13,7 +16,10 @@ export const StatusDot = styled('span', notStatus)<{ status: Status }>(({ theme,
   background: app(theme).status[status].dot,
 }));
 
-export const Pill = styled('span', notStatus)<{ status: Status }>(({ theme, status }) => ({
+export const Pill = styled(
+  'span',
+  notStatus,
+)<{ status: Status }>(({ theme, status }) => ({
   display: 'inline-flex',
   alignItems: 'center',
   gap: 6,

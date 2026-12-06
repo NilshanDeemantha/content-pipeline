@@ -38,4 +38,4 @@ export const You = styled('small')(({ theme }) => ({ color: app(theme).muted }))
 
 export const RoleCell = styled('td')({ textTransform: 'capitalize' });
 
-export const ActionsCell = styled('td')({ whiteSpace: 'nowrap' });
+export const ActionsCell = styled('td')({ whiteSpace: 'nowrap', '& > * + *': { marginLeft: 8 } });

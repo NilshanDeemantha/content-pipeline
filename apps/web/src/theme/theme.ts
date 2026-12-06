@@ -21,10 +21,6 @@ export const theme = createTheme({
   shape: { borderRadius: 8 },
   typography: { fontFamily: "'Inter Variable', Inter, system-ui, sans-serif", fontSize: 14 },
   components: {
-    MuiButton: {
-      defaultProps: { disableElevation: true },
-      styleOverrides: { root: { minHeight: 44, textTransform: 'none', fontWeight: 600 } },
-    },
     MuiOutlinedInput: { styleOverrides: { root: { minHeight: 44 } } },
     MuiCssBaseline: {
       styleOverrides: (t: Theme) => ({

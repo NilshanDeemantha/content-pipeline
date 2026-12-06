@@ -1,4 +1,5 @@
 import { styled } from '@mui/material/styles';
+import { Button } from '@/components/Button';
 import { Mono } from '@/components/Code';
 import { app } from '@/theme';
 
@@ -13,7 +14,12 @@ export const Col = styled('section')(({ theme }) => ({
   minWidth: 0,
 }));
 
-export const Head = styled('div')({ display: 'flex', alignItems: 'center', gap: 8, padding: '2px 4px' });
+export const Head = styled('div')({
+  display: 'flex',
+  alignItems: 'center',
+  gap: 8,
+  padding: '2px 4px',
+});
 
 export const Title = styled('h2')({
   margin: 0,
@@ -34,27 +40,10 @@ export const Count = styled(Mono)(({ theme }) => ({
   padding: '0 8px',
 }));
 
-export const IconBtn = styled('button')(({ theme }) => ({
-  all: 'unset',
-  boxSizing: 'border-box',
-  width: 32,
-  height: 32,
-  margin: '-4px -4px -4px 0',
-  borderRadius: 6,
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  cursor: 'pointer',
-  color: app(theme).muted,
-  '&:hover': { background: app(theme).surface },
-  '&:focus-visible': { outline: `2px solid ${app(theme).focus}` },
-}));
+export const IconBtn = styled(Button)({ margin: '-4px -4px -4px 0', borderRadius: 6 });
 
 /** A collapsed column: a narrow vertical bar that expands on click. */
-export const Bar = styled('button')(({ theme }) => ({
-  all: 'unset',
-  boxSizing: 'border-box',
-  cursor: 'pointer',
+export const Bar = styled(Button)(({ theme }) => ({
   display: 'flex',
   flexDirection: 'column',
   alignItems: 'center',
@@ -67,7 +56,6 @@ export const Bar = styled('button')(({ theme }) => ({
   border: `1px solid ${app(theme).border}`,
   borderRadius: 12,
   '&:hover': { borderColor: app(theme).borderStrong },
-  '&:focus-visible': { outline: `2px solid ${app(theme).focus}` },
 }));
 
 export const BarLabel = styled('span')({
@@ -86,23 +74,6 @@ export const Empty = styled('div')(({ theme }) => ({
   textAlign: 'center',
   fontSize: 13,
   color: app(theme).muted,
-}));
-
-export const More = styled('button')(({ theme }) => ({
-  all: 'unset',
-  boxSizing: 'border-box',
-  cursor: 'pointer',
-  textAlign: 'center',
-  fontWeight: 600,
-  fontSize: 13,
-  color: app(theme).primaryText,
-  padding: 10,
-  minHeight: 44,
-  borderRadius: 8,
-  border: `1px dashed ${app(theme).borderStrong}`,
-  '&:hover': { background: app(theme).surface },
-  '&:focus-visible': { outline: `2px solid ${app(theme).focus}` },
-  '&:disabled': { opacity: 0.6, cursor: 'progress' },
 }));
 
 export const Note = styled('div')(({ theme }) => ({

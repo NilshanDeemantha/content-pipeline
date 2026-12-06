@@ -1,4 +1,5 @@
 import { styled } from '@mui/material/styles';
+import { Button } from '@/components/Button';
 import { app } from '@/theme';
 
 export const Card = styled('article')(({ theme }) => ({
@@ -18,9 +19,7 @@ export const Chips = styled('div')({ display: 'flex', alignItems: 'center', gap:
 export const Title = styled('h3')({ margin: 0, fontSize: 14 });
 
 // The whole card is clickable through the title button's ::after overlay, so keyboard users get one tab stop per card.
-export const Open = styled('button')(({ theme }) => ({
-  all: 'unset',
-  cursor: 'pointer',
+export const Open = styled(Button)(({ theme }) => ({
   fontWeight: 600,
   lineHeight: 1.35,
   display: '-webkit-box',
@@ -28,6 +27,7 @@ export const Open = styled('button')(({ theme }) => ({
   WebkitBoxOrient: 'vertical',
   overflow: 'hidden',
   '&::after': { content: '""', position: 'absolute', inset: 0, borderRadius: 10 },
+  '&:focus-visible': { outline: 'none' },
   '&:focus-visible::after': { outline: `2px solid ${app(theme).focus}`, outlineOffset: 2 },
 }));
 

@@ -1,5 +1,5 @@
 'use client';
-import Button from '@mui/material/Button';
+import { Button } from '@/components/Button';
 import type { UserDto } from '@upview/shared';
 import { relativeTime } from '@/lib/format';
 import { Avatar } from '@/components/Avatar';
@@ -48,10 +48,10 @@ export function UsersTable({
               <ActionsCell>
                 {u.status !== 'deactivated' && u.id !== meId && (
                   <>
-                    <Button size="small" onClick={() => onReset(u)}>
+                    <Button size="sm" onClick={() => onReset(u)}>
                       Reset password
                     </Button>
-                    <Button size="small" color="error" onClick={() => onDeactivate(u)}>
+                    <Button size="sm" variant="dangerOutline" onClick={() => onDeactivate(u)}>
                       Deactivate
                     </Button>
                   </>
