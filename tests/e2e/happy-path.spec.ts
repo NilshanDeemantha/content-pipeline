@@ -52,7 +52,7 @@ test('create → submit → request changes → edit and resubmit → approve �
   // Alex still has the drawer open; it refreshed live, so Approve is available there.
   await alex.getByRole('button', { name: 'Approve' }).click();
   await alex.getByRole('button', { name: 'Approve' }).click();
-  await expect(alex.getByText(/approved/)).toBeVisible();
+  await expect(alex.getByText(/CMP-\d+ approved/)).toBeVisible();
 
   await card(marcus, `${title} v2`).click();
   await marcus.getByRole('button', { name: 'Publish', exact: true }).click();
