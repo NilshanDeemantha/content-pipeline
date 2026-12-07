@@ -1,10 +1,11 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openDb } from '../apps/api/src/db/client';
 import { auditEntries, contentItems, users } from '../apps/api/src/db/schema';
+import { UPLOADED_ASSET } from '@upview/shared';
 import { AlreadySetUpError, runSetup } from './setup';
 
 const NOW = new Date('2026-12-05T10:00:00Z');
@@ -27,7 +28,7 @@ const read = <T>(fn: (db: ReturnType<typeof openDb>['db']) => T): T => {
 
 describe('runSetup', () => {
   it('creates five users, one Lead, all forced to change their password', async () => {
-    const { accounts } = await runSetup({ dbUrl, now: NOW });
+    const { accounts } = await runSetup({ dbUrl, uploadDir: join(dir, 'uploads'), now: NOW });
     expect(accounts.map((a) => a.role).sort()).toEqual([
       'creator',
       'creator',
@@ -43,14 +44,38 @@ describe('runSetup', () => {
     expect(rows.find((u) => u.role === 'lead')?.email).toBe('marcus@upview.local');
   });
 
+  it('gives every sample campaign 1–3 real files in the uploads folder, reused on reset', async () => {
+    const uploads = join(dir, 'uploads');
+    await runSetup({ dbUrl, uploadDir: uploads, now: NOW });
+    const items = read((db) => db.select().from(contentItems).all());
+    for (const i of items) {
+      expect(i.assetUrls.length).toBeGreaterThanOrEqual(1);
+      expect(i.assetUrls.length).toBeLessThanOrEqual(3);
+      for (const url of i.assetUrls) {
+        expect(url).toMatch(UPLOADED_ASSET);
+        expect(existsSync(join(uploads, url.split('/').pop()!))).toBe(true);
+      }
+    }
+    const count = readdirSync(uploads).length;
+    await runSetup({ dbUrl, uploadDir: uploads, now: NOW, reset: true });
+    expect(readdirSync(uploads)).toHaveLength(count);
+  });
+
   it('refuses a second run without reset', async () => {
-    await runSetup({ dbUrl, now: NOW });
-    await expect(runSetup({ dbUrl, now: NOW })).rejects.toBeInstanceOf(AlreadySetUpError);
+    await runSetup({ dbUrl, uploadDir: join(dir, 'uploads'), now: NOW });
+    await expect(
+      runSetup({ dbUrl, uploadDir: join(dir, 'uploads'), now: NOW }),
+    ).rejects.toBeInstanceOf(AlreadySetUpError);
   });
 
   it('reset starts over with new passwords and the same data shape', async () => {
-    const first = await runSetup({ dbUrl, now: NOW });
-    const second = await runSetup({ dbUrl, now: NOW, reset: true });
+    const first = await runSetup({ dbUrl, uploadDir: join(dir, 'uploads'), now: NOW });
+    const second = await runSetup({
+      dbUrl,
+      uploadDir: join(dir, 'uploads'),
+      now: NOW,
+      reset: true,
+    });
     expect(second.accounts[0]!.temporaryPassword).not.toBe(first.accounts[0]!.temporaryPassword);
     expect(read((db) => db.select().from(users).all())).toHaveLength(5);
     const ids = read((db) =>
@@ -64,7 +89,7 @@ describe('runSetup', () => {
   });
 
   it('replays the sample campaigns into the statuses shown in the design', async () => {
-    await runSetup({ dbUrl, now: NOW });
+    await runSetup({ dbUrl, uploadDir: join(dir, 'uploads'), now: NOW });
     const status = (id: number) =>
       read((db) => db.select().from(contentItems).where(eq(contentItems.id, id)).get()?.status);
     expect(status(101)).toBe('draft');
@@ -77,7 +102,7 @@ describe('runSetup', () => {
   });
 
   it('gives every item at least one audit entry, all in the past', async () => {
-    await runSetup({ dbUrl, now: NOW });
+    await runSetup({ dbUrl, uploadDir: join(dir, 'uploads'), now: NOW });
     const entries = read((db) => db.select().from(auditEntries).all());
     for (let id = 101; id <= 118; id++) expect(entries.some((e) => e.itemId === id)).toBe(true);
     expect(entries.every((e) => e.createdAt.getTime() <= NOW.getTime())).toBe(true);

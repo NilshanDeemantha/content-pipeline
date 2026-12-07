@@ -188,7 +188,7 @@ Not built, and what a real deployment needs:
 - Deleting is a soft delete (status `deleted`, kept for the audit trail) and only drafts can be deleted.
 - SQLite `lower()` is ASCII-only, so server search of older Published items is case-insensitive for ASCII titles only, while the client uses JavaScript's `toLowerCase()`.
 - Batch approve is implemented and tested on the API; there is no multi-select UI for it.
-- The sample campaigns point at placeholder links (`cdn.upview.io/...`), so they show a file name instead of a preview; new campaigns use real uploads.
+- The sample campaigns come with placeholder creatives (generated banners, display sizes and short videos, 1.4 MB in `scripts/sample-assets/`). `npm run setup` copies them into `UPLOAD_DIR` and attaches 1–3 to each campaign; running it again reuses the same files.
 - Uploaded files are public to anyone who has the link. The names are random UUIDs, so links cannot be guessed, but a draft's file is not access-checked like the draft itself. Files of deleted drafts or replaced assets are kept (no clean-up job); production would use object storage (S3 or similar) with signed URLs and a lifecycle rule.
 - The sample data has 18 campaigns (CMP-101 to CMP-118) so the board, paging and search have something to show.
 - Production `npm start` uses a POSIX `NODE_ENV=production` prefix; on Windows use WSL or set it yourself.

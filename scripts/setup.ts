@@ -1,7 +1,9 @@
-import { copyFileSync, existsSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
+import { createHash } from 'node:crypto';
+import { copyFileSync, existsSync, mkdirSync } from 'node:fs';
+import { extname, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { eq, sql } from 'drizzle-orm';
-import type { Role } from '@upview/shared';
+import { UPLOADS_PATH, type Role } from '@upview/shared';
 import { generateTempPassword, hashPassword } from '../apps/api/src/auth/password';
 import { openDb } from '../apps/api/src/db/client';
 import { auditEntries, contentItems, reviews, sessions, users } from '../apps/api/src/db/schema';
@@ -30,16 +32,32 @@ const PEOPLE: { name: string; role: Role }[] = [
   { name: 'Priya', role: 'reviewer' },
 ];
 const HOUR = 3_600_000;
+const SAMPLE_ASSETS = fileURLToPath(new URL('./sample-assets', import.meta.url));
+
+/**
+ * Copies a sample creative into the uploads folder and returns its asset path. The name is a UUID
+ * derived from the file name, so running setup again reuses the same files instead of piling up copies.
+ */
+function sampleAsset(uploadDir: string, file: string): string {
+  const h = createHash('sha256').update(file).digest('hex');
+  const name = `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20, 32)}${extname(file)}`;
+  const target = join(uploadDir, name);
+  if (!existsSync(target)) copyFileSync(join(SAMPLE_ASSETS, file), target);
+  return `${UPLOADS_PATH}${name}`;
+}
 
 /** Creates the demo users and sample campaigns. Passwords are returned, never stored in plain text. */
 export async function runSetup(opts: {
   dbUrl: string;
+  /** Where the sample creatives are copied (the API's UPLOAD_DIR). */
+  uploadDir?: string;
   reset?: boolean;
   now?: Date;
 }): Promise<{ accounts: Account[] }> {
   const { db, close } = openDb(opts.dbUrl);
   try {
     const now = opts.now ?? new Date();
+    const uploadDir = opts.uploadDir ?? './data/uploads';
     if (db.select().from(users).where(eq(users.role, 'lead')).get()) {
       if (!opts.reset) throw new AlreadySetUpError();
       db.transaction((tx) => {
@@ -79,6 +97,7 @@ export async function runSetup(opts: {
     }
     const who = (name: string) => actors.get(name)!;
 
+    mkdirSync(uploadDir, { recursive: true });
     // Replay the history through the real service so every audit row and version is genuine.
     let at = now;
     const clock = () => at;
@@ -87,7 +106,7 @@ export async function runSetup(opts: {
       const item = createItem(db, clock, who(s.author), {
         title: s.title,
         description: s.description,
-        assetUrls: [s.assetUrl],
+        assetUrls: s.assets.map((f) => sampleAsset(uploadDir, f)),
       });
       for (const step of s.steps) {
         at = new Date(now.getTime() - step.hoursAgo * HOUR);
@@ -135,7 +154,8 @@ async function main() {
   if (existsSync('.env')) process.loadEnvFile('.env');
   const dbUrl = process.env.DATABASE_URL ?? './data/app.db';
   try {
-    const { accounts } = await runSetup({ dbUrl, reset });
+    const uploadDir = process.env.UPLOAD_DIR ?? './data/uploads';
+    const { accounts } = await runSetup({ dbUrl, uploadDir, reset });
     console.log(
       '\nDemo accounts. These temporary passwords are shown ONCE; each user must change theirs on first sign-in.\n',
     );

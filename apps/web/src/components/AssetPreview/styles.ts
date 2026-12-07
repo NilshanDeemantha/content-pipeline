@@ -20,6 +20,8 @@ const thumb = ({ theme }: { theme: Theme }) => ({
   ...frame(theme),
   height: 120,
   objectFit: 'cover' as const,
+  // Creatives usually start their text on the left; crop from the right, not both sides.
+  objectPosition: 'left center',
 });
 
 export const Img = styled('img')(full);

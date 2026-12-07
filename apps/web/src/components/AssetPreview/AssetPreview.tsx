@@ -18,7 +18,10 @@ export function AssetPreview({ url, thumb = false }: { url: string; thumb?: bool
   if (thumb) {
     if (kind === 'image') return <ThumbImg src={url} alt="" loading="lazy" onError={fail} />;
     if (kind === 'video')
-      return <ThumbVideo src={url} muted preload="metadata" aria-hidden="true" onError={fail} />;
+      // #t=2 makes the browser show a frame from 2 s in, not a possibly blank first frame.
+      return (
+        <ThumbVideo src={`${url}#t=2`} muted preload="metadata" aria-hidden="true" onError={fail} />
+      );
     return null;
   }
   if (kind === 'image')
