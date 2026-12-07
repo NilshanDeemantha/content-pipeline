@@ -1,20 +1,49 @@
-import { styled } from '@mui/material/styles';
+import { styled, type Theme } from '@mui/material/styles';
 import { app } from '@/theme';
 
-const media =
-  (thumb: boolean) =>
-  ({ theme }: { theme: Parameters<typeof app>[0] }) => ({
-    display: 'block',
-    width: '100%',
-    height: thumb ? 120 : 'auto',
-    maxHeight: thumb ? 120 : 320,
-    objectFit: thumb ? ('cover' as const) : ('contain' as const),
-    borderRadius: 8,
-    background: app(theme).column,
-    border: `1px solid ${app(theme).border}`,
-  });
+const frame = (theme: Theme) => ({
+  display: 'block',
+  width: '100%',
+  borderRadius: 8,
+  background: app(theme).column,
+  border: `1px solid ${app(theme).border}`,
+});
 
-export const Img = styled('img')(media(false));
-export const Video = styled('video')(media(false));
-export const ThumbImg = styled('img')(media(true));
-export const ThumbVideo = styled('video')(media(true));
+/** Full preview in a 16:9 frame; `contain` so reviewers see the whole asset, never a crop. */
+const full = ({ theme }: { theme: Theme }) => ({
+  ...frame(theme),
+  aspectRatio: '16 / 9',
+  objectFit: 'contain' as const,
+});
+/** Small cover on board cards. */
+const thumb = ({ theme }: { theme: Theme }) => ({
+  ...frame(theme),
+  height: 120,
+  objectFit: 'cover' as const,
+});
+
+export const Img = styled('img')(full);
+export const Video = styled('video')(full);
+export const ThumbImg = styled('img')(thumb);
+export const ThumbVideo = styled('video')(thumb);
+
+export const ImageLink = styled('a')({ display: 'block' });
+
+/** A file that cannot be previewed (a document link, or one that did not load). */
+export const FileTile = styled('a')(({ theme }) => ({
+  ...frame(theme),
+  aspectRatio: '16 / 9',
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: 6,
+  padding: 12,
+  boxSizing: 'border-box',
+  color: app(theme).muted,
+  fontSize: 12,
+  textDecoration: 'none',
+  overflowWrap: 'anywhere',
+  textAlign: 'center',
+  '&:hover': { color: app(theme).text },
+}));

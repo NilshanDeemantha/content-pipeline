@@ -36,7 +36,7 @@ const auditCount = (id: number) =>
 const NEW = {
   title: 'Black Friday banner',
   description: 'Hero',
-  assetUrl: 'https://cdn.example.com/bf.png',
+  assetUrls: ['https://cdn.example.com/bf.png'],
 };
 
 describe('create', () => {
@@ -348,13 +348,33 @@ describe('edit', () => {
     expect(res.body.version).toBe(1);
     expect(auditCount(i.id)).toBe(0);
   });
+  it('a campaign takes 1 to 3 assets, and a changed list is audited one per line', async () => {
+    const { agents, cast } = await setup();
+    const many = ['a', 'b', 'c', 'd'].map((x) => `https://cdn.example.com/${x}.png`);
+    expect((await agents.sam.post('/api/v1/items').send({ ...NEW, assetUrls: many })).status).toBe(
+      400,
+    );
+    expect((await agents.sam.post('/api/v1/items').send({ ...NEW, assetUrls: [] })).status).toBe(
+      400,
+    );
+
+    const i = t.factory.item({ author: cast.sam, status: 'draft' });
+    const res = await edit(agents.sam, i.id, { expectedVersion: 1, assetUrls: many.slice(0, 3) });
+    expect(res.status).toBe(200);
+    expect(res.body.assetUrls).toEqual(many.slice(0, 3));
+    expect(res.body.assetUrl).toBe(many[0]);
+    const [entry] = t.db.select().from(auditEntries).where(eq(auditEntries.itemId, i.id)).all();
+    expect(entry!.changes).toEqual({
+      assetUrls: { from: 'https://cdn.example.com/a.png', to: many.slice(0, 3).join('\n') },
+    });
+  });
   it('audits only the changed fields, old → new', async () => {
     const { agents, cast } = await setup();
     const i = t.factory.item({ author: cast.sam, status: 'draft', title: 'Old title' });
     const res = await edit(agents.sam, i.id, {
       expectedVersion: 1,
       title: 'New title',
-      assetUrl: 'https://cdn.example.com/a.png',
+      assetUrls: ['https://cdn.example.com/a.png'],
     });
     expect(res.body.version).toBe(2);
     const [entry] = t.db.select().from(auditEntries).where(eq(auditEntries.itemId, i.id)).all();

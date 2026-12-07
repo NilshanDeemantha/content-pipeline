@@ -62,7 +62,7 @@ export function updateItemIfVersion(
   id: number,
   expectedVersion: number,
   patch: Partial<
-    Pick<ItemRow, 'title' | 'description' | 'assetUrl' | 'status' | 'reviewerId' | 'updatedAt'>
+    Pick<ItemRow, 'title' | 'description' | 'assetUrls' | 'status' | 'reviewerId' | 'updatedAt'>
   >,
 ): boolean {
   const r = db

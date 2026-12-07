@@ -87,7 +87,7 @@ export async function runSetup(opts: {
       const item = createItem(db, clock, who(s.author), {
         title: s.title,
         description: s.description,
-        assetUrl: s.assetUrl,
+        assetUrls: [s.assetUrl],
       });
       for (const step of s.steps) {
         at = new Date(now.getTime() - step.hoursAgo * HOUR);

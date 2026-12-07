@@ -1,5 +1,5 @@
 'use client';
-import { AssetField } from '@/components/AssetField';
+import { Attachments } from '@/components/Attachments';
 import { Button } from '@/components/Button';
 import { useEffect, useRef, useState } from 'react';
 import TextField from '@mui/material/TextField';
@@ -32,11 +32,11 @@ const REASON_TEXT: Record<string, string> = {
   NOT_LEAD: 'Only the Brand Lead can publish',
 };
 
-type Fields = { title: string; description: string; assetUrl: string };
+type Fields = { title: string; description: string; assetUrls: string[] };
 const fieldsOf = (d: ItemDetailDto): Fields => ({
   title: d.title,
   description: d.description,
-  assetUrl: d.assetUrl,
+  assetUrls: d.assetUrls,
 });
 
 export function ItemDrawer({ id, onClose }: { id: number; onClose: () => void }) {
@@ -157,10 +157,10 @@ export function ItemDrawer({ id, onClose }: { id: number; onClose: () => void })
           disabled={!editable}
           onChange={(e) => setDraft({ ...draft, description: e.target.value })}
         />
-        <AssetField
-          value={draft.assetUrl}
+        <Attachments
+          value={draft.assetUrls}
           disabled={!editable}
-          onChange={(assetUrl) => setDraft({ ...draft, assetUrl })}
+          onChange={(assetUrls) => setDraft({ ...draft, assetUrls })}
         />
         {!editable && (
           <LockNote>

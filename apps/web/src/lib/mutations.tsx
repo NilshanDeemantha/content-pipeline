@@ -220,7 +220,13 @@ export function useEditItem() {
       }),
     onMutate: async ({ item, fields }) => {
       const snap = await snapshotItems(qc);
-      mapActive(qc, (l) => applyOptimistic(l, item.id, { ...fields, version: item.version + 1 }));
+      mapActive(qc, (l) =>
+        applyOptimistic(l, item.id, {
+          ...fields,
+          ...(fields.assetUrls && { assetUrl: fields.assetUrls[0] ?? '' }),
+          version: item.version + 1,
+        }),
+      );
       return { snap };
     },
     onError: (err, vars, ctx) => {
@@ -242,7 +248,7 @@ export function useEditItem() {
 export type CreateVars = {
   title: string;
   description: string;
-  assetUrl: string;
+  assetUrls: string[];
   author: Pick<UserDto, 'id' | 'name'>;
 };
 
@@ -255,8 +261,8 @@ export function useCreateItem() {
 
   const m = useMutation<ItemDto, unknown, CreateVars, { snap: Snapshot }>({
     mutationKey: ['item-create'],
-    mutationFn: ({ title, description, assetUrl }) =>
-      apiFetch<ItemDto>('/items', { method: 'POST', body: { title, description, assetUrl } }),
+    mutationFn: ({ title, description, assetUrls }) =>
+      apiFetch<ItemDto>('/items', { method: 'POST', body: { title, description, assetUrls } }),
     onMutate: async (v) => {
       const snap = await snapshotItems(qc);
       const now = new Date().toISOString();
@@ -265,7 +271,8 @@ export function useCreateItem() {
         code: 'CMP-…',
         title: v.title,
         description: v.description,
-        assetUrl: v.assetUrl,
+        assetUrls: v.assetUrls,
+        assetUrl: v.assetUrls[0] ?? '',
         status: 'draft',
         version: 1,
         author: v.author,

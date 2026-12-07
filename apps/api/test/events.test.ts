@@ -74,7 +74,7 @@ describe('GET /events', () => {
     const agent = await t.agentFor(me);
     const created = await agent
       .post('/api/v1/items')
-      .send({ title: 'Secret', description: '', assetUrl: 'https://x.example/a.png' });
+      .send({ title: 'Secret', description: '', assetUrls: ['https://x.example/a.png'] });
     await settle();
     expect(mine.text()).toContain(`"id":${created.body.id}`);
     expect(spy.text()).not.toContain(`"id":${created.body.id}`);

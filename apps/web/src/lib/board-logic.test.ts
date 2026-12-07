@@ -16,6 +16,7 @@ const item = (id: number, over: Partial<ItemDto> = {}): ItemDto => ({
   title: `Campaign ${id}`,
   description: '',
   assetUrl: 'https://x.test/a.png',
+  assetUrls: ['https://x.test/a.png'],
   status: 'in_review',
   version: 1,
   author: { id: 1, name: 'Samira' },

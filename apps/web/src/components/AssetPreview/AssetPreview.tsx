@@ -1,24 +1,42 @@
 'use client';
 import { useState } from 'react';
+import { File } from 'lucide-react';
 import { assetKind } from '@upview/shared';
-import { Img, ThumbImg, ThumbVideo, Video } from './styles';
+import { FileTile, ImageLink, Img, ThumbImg, ThumbVideo, Video } from './styles';
+
+const fileName = (url: string) => decodeURIComponent(url.split(/[?#]/)[0]!.split('/').pop() || url);
 
 /**
- * Shows an image or video asset; anything else (a Figma link, a broken URL) shows nothing.
- * `thumb` is the small, control-free version for board cards.
+ * Shows an image or a video player. A file that cannot be previewed shows its name instead;
+ * `thumb` (board cards) shows nothing for those, to keep the card clean.
  */
 export function AssetPreview({ url, thumb = false }: { url: string; thumb?: boolean }) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
-  const kind = assetKind(url);
-  if (!kind || failedUrl === url) return null;
+  const kind = failedUrl === url ? null : assetKind(url);
   const fail = () => setFailedUrl(url);
-  if (kind === 'image') {
-    const I = thumb ? ThumbImg : Img;
-    return <I src={url} alt="" loading="lazy" onError={fail} />;
+
+  if (thumb) {
+    if (kind === 'image') return <ThumbImg src={url} alt="" loading="lazy" onError={fail} />;
+    if (kind === 'video')
+      return <ThumbVideo src={url} muted preload="metadata" aria-hidden="true" onError={fail} />;
+    return null;
   }
-  return thumb ? (
-    <ThumbVideo src={url} muted preload="metadata" aria-hidden="true" onError={fail} />
-  ) : (
-    <Video src={url} controls preload="metadata" onError={fail} />
+  if (kind === 'image')
+    return (
+      <ImageLink
+        href={url}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Open image full size"
+      >
+        <Img src={url} alt="" loading="lazy" onError={fail} />
+      </ImageLink>
+    );
+  if (kind === 'video') return <Video src={url} controls preload="metadata" onError={fail} />;
+  return (
+    <FileTile href={url} target="_blank" rel="noopener noreferrer">
+      <File size={20} aria-hidden="true" />
+      {fileName(url)}
+    </FileTile>
   );
 }

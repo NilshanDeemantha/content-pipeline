@@ -15,6 +15,13 @@
       "when": 1796464928502,
       "tag": "0001_item_ids_from_101",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796672009980,
+      "tag": "0002_asset_list",
+      "breakpoints": true
     }
   ]
 }

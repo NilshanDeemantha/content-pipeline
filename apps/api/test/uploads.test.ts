@@ -38,13 +38,18 @@ describe('uploads', () => {
     expect(Buffer.compare(file.body as Buffer, png)).toBe(0);
   });
 
-  it('the returned path is accepted as an item assetUrl', async () => {
+  it('returned paths are accepted as item assets, and the first is the cover', async () => {
     const a = await creator();
     const { body } = await upload(a, mp4, 'video/mp4');
     const created = await a
       .post('/api/v1/items')
-      .send({ title: 'Launch video', description: '', assetUrl: body.url });
+      .send({
+        title: 'Launch video',
+        description: '',
+        assetUrls: [body.url, 'https://cdn.x/b.png'],
+      });
     expect(created.status).toBe(201);
+    expect(created.body.assetUrls).toEqual([body.url, 'https://cdn.x/b.png']);
     expect(created.body.assetUrl).toBe(body.url);
   });
 

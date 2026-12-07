@@ -8,7 +8,10 @@ import { Column, Columns, Value } from './styles';
 
 type Base = { open: boolean; onClose: () => void };
 
-type Fields = { title: string; description: string; assetUrl: string };
+type Fields = { title: string; description: string; assetUrls: string[] };
+const LABEL = { title: 'title', description: 'description', assetUrls: 'assets' } as const;
+const show = (v: string | string[]) =>
+  Array.isArray(v) ? v.map((u) => u.split('/').pop()).join(', ') : v;
 
 export function EditConflictDialog({
   open,
@@ -28,11 +31,11 @@ export function EditConflictDialog({
   const col = (label: string, f: Fields) => (
     <Column>
       <b>{label}</b>
-      {(['title', 'description', 'assetUrl'] as const).map((k) => (
-        <Value key={k} changed={f[k] !== (label === 'Yours' ? latest : mine)[k]}>
-          <small>{k}</small>
+      {(['title', 'description', 'assetUrls'] as const).map((k) => (
+        <Value key={k} changed={show(f[k]) !== show((label === 'Yours' ? latest : mine)[k])}>
+          <small>{LABEL[k]}</small>
           <br />
-          {f[k] || '—'}
+          {show(f[k]) || '—'}
         </Value>
       ))}
     </Column>

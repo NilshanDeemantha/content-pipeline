@@ -17,15 +17,15 @@ describe('schemas', () => {
   });
   it('editItemSchema rejects javascript: urls and accepts https', () => {
     expect(
-      editItemSchema.safeParse({ expectedVersion: 1, assetUrl: 'javascript:alert(1)' }).success,
+      editItemSchema.safeParse({ expectedVersion: 1, assetUrls: ['javascript:alert(1)'] }).success,
     ).toBe(false);
     expect(
-      editItemSchema.safeParse({ expectedVersion: 1, assetUrl: 'https://cdn.x/a.png' }).success,
+      editItemSchema.safeParse({ expectedVersion: 1, assetUrls: ['https://cdn.x/a.png'] }).success,
     ).toBe(true);
   });
   it('assetUrl accepts an uploaded file path but not other local paths', () => {
     const ok = (assetUrl: string) =>
-      editItemSchema.safeParse({ expectedVersion: 1, assetUrl }).success;
+      editItemSchema.safeParse({ expectedVersion: 1, assetUrls: [assetUrl] }).success;
     expect(ok('/api/v1/uploads/0f8e2c4a-1b2c-4d5e-8f90-123456789abc.mp4')).toBe(true);
     expect(ok('/api/v1/uploads/../../etc/passwd')).toBe(false);
     expect(ok('/api/v1/uploads/0f8e2c4a-1b2c-4d5e-8f90-123456789abc.svg')).toBe(false);

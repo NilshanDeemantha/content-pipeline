@@ -66,7 +66,8 @@ export function toItemDto(
     code: `CMP-${row.id}`,
     title: row.title,
     description: row.description,
-    assetUrl: row.assetUrl,
+    assetUrls: row.assetUrls,
+    assetUrl: row.assetUrls[0] ?? '',
     status: row.status,
     version: row.version,
     author: nameOf(names, row.authorId),
@@ -335,7 +336,9 @@ const auditFields = (a: {
   comment: a.comment,
 });
 
-const EDIT_FIELDS = ['title', 'description', 'assetUrl'] as const;
+const EDIT_FIELDS = ['title', 'description', 'assetUrls'] as const;
+// The audit trail stores text; asset lists are shown one per line.
+const asText = (v: string | string[]) => (Array.isArray(v) ? v.join('\n') : v);
 
 export function editItem(
   db: Db,
@@ -352,13 +355,18 @@ export function editItem(
       throw invalidTransition('This item can no longer be edited.');
 
     const changes: Record<string, { from: string; to: string }> = {};
+    const patch: Partial<Pick<EditItemInput, (typeof EDIT_FIELDS)[number]>> = {};
     for (const f of EDIT_FIELDS) {
       const next = body[f];
-      if (next !== undefined && next !== row[f]) changes[f] = { from: row[f], to: next };
+      if (next === undefined) continue;
+      const [from, to] = [asText(row[f]), asText(next)];
+      if (from !== to) {
+        changes[f] = { from, to };
+        Object.assign(patch, { [f]: next });
+      }
     }
     if (Object.keys(changes).length === 0) return toDtos(db, user, [row])[0]!;
 
-    const patch = Object.fromEntries(Object.entries(changes).map(([k, v]) => [k, v.to]));
     if (!updateItemIfVersion(tx, id, row.version, { ...patch, updatedAt: now })) {
       throw versionConflict(buildDetail(tx, user, findItem(tx, id) ?? row));
     }

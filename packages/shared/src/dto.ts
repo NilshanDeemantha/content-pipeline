@@ -31,6 +31,9 @@ export type ItemDto = {
   code: string;
   title: string;
   description: string;
+  /** 1 to 3 files (uploaded paths or links). */
+  assetUrls: string[];
+  /** The first asset, used as the cover. */
   assetUrl: string;
   status: Status;
   version: number;

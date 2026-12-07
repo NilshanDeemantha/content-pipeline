@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { ACTIONS } from './enums';
-import { UPLOADED_ASSET } from './assets';
+import { MAX_ASSETS, UPLOADED_ASSET } from './assets';
 
 const email = z.string().trim().toLowerCase().pipe(z.email().max(254));
 
@@ -14,6 +14,10 @@ const assetUrl = z
     (v) => /^https?:\/\/\S+$/i.test(v) || UPLOADED_ASSET.test(v),
     'Must be an http(s) URL or an uploaded file',
   );
+const assetUrls = z
+  .array(assetUrl)
+  .min(1, 'Add at least one file')
+  .max(MAX_ASSETS, `Up to ${MAX_ASSETS} files`);
 
 export const loginSchema = z
   .object({ email, password: z.string().min(1).max(128), remember: z.boolean().default(false) })
@@ -44,7 +48,7 @@ export const createUserSchema = z
   .strict();
 
 export const createItemSchema = z
-  .object({ title, description: description.default(''), assetUrl })
+  .object({ title, description: description.default(''), assetUrls })
   .strict();
 
 export const editItemSchema = z
@@ -52,12 +56,15 @@ export const editItemSchema = z
     expectedVersion: z.number().int().min(1),
     title: title.optional(),
     description: description.optional(),
-    assetUrl: assetUrl.optional(),
+    assetUrls: assetUrls.optional(),
   })
   .strict()
-  .refine((v) => v.title !== undefined || v.description !== undefined || v.assetUrl !== undefined, {
-    message: 'At least one field is required',
-  });
+  .refine(
+    (v) => v.title !== undefined || v.description !== undefined || v.assetUrls !== undefined,
+    {
+      message: 'At least one field is required',
+    },
+  );
 
 const base = { expectedVersion: z.number().int().min(1) };
 const reviewerId = z.number().int().min(1);

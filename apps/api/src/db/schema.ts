@@ -35,7 +35,7 @@ export const contentItems = sqliteTable(
     id: integer('id').primaryKey({ autoIncrement: true }),
     title: text('title').notNull(),
     description: text('description').notNull().default(''),
-    assetUrl: text('asset_url').notNull(),
+    assetUrls: text('asset_urls', { mode: 'json' }).$type<string[]>().notNull(),
     status: text('status').$type<Status>().notNull(),
     version: integer('version').notNull().default(1),
     authorId: integer('author_id')

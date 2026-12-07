@@ -78,7 +78,7 @@ export function makeTestApp(opts: { now?: Date } = {}) {
         .values({
           title: o.title ?? `Campaign ${n}`,
           description: '',
-          assetUrl: 'https://cdn.example.com/a.png',
+          assetUrls: ['https://cdn.example.com/a.png'],
           status: o.status ?? 'draft',
           version: o.version ?? 1,
           authorId: o.author.id,

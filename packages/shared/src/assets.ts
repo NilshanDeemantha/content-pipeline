@@ -11,6 +11,9 @@ export const UPLOAD_TYPES = {
 } as const;
 export type UploadMime = keyof typeof UPLOAD_TYPES;
 
+/** A campaign has 1 to 3 asset files. */
+export const MAX_ASSETS = 3;
+
 export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 export const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
 

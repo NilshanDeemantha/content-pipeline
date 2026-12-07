@@ -1,6 +1,12 @@
 import { expect, test } from '@playwright/test';
 import { card, signedIn } from './helpers';
 
+// A 1×1 PNG.
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+  'base64',
+);
+
 test('create → submit → request changes → edit and resubmit → approve → Lead publishes', async ({
   browser,
 }) => {
@@ -11,7 +17,13 @@ test('create → submit → request changes → edit and resubmit → approve �
 
   await samira.getByRole('button', { name: 'New campaign' }).click();
   await samira.getByRole('textbox', { name: /^Title/ }).fill(title);
-  await samira.getByRole('textbox', { name: /^Asset URL/ }).fill('https://cdn.example.com/e2e.png');
+  // A real upload: the file goes to the API and its preview appears before the draft is created.
+  await samira.getByLabel('Add image or video').setInputFiles({
+    name: 'e2e.png',
+    mimeType: 'image/png',
+    buffer: PNG,
+  });
+  await expect(samira.getByRole('link', { name: 'Open image full size' })).toBeVisible();
   await samira.getByRole('button', { name: 'Create draft' }).click();
   await expect(samira.getByText(/created as a draft/)).toBeVisible();
 

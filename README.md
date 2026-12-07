@@ -104,7 +104,7 @@ stateDiagram-v2
 2. Otherwise at least one approval → **partially approved**.
 3. Otherwise → **in review**.
 
-Status can only change through `POST /items/:id/actions`. `PATCH /items/:id` accepts only `title`, `description`, `assetUrl` and `expectedVersion` (`.strict()`), so sending `status` is a 400.
+Status can only change through `POST /items/:id/actions`. `PATCH /items/:id` accepts only `title`, `description`, `assetUrls` and `expectedVersion` (`.strict()`), so sending `status` is a 400.
 
 **Order of checks on every write:** 400 invalid body → 401 / 403 `PASSWORD_CHANGE_REQUIRED` → 404 → 409 version conflict → 403 role or ownership → 422 move not allowed from this status. The update also runs `WHERE id = ? AND version = ?`, so two simultaneous requests give exactly one success and one 409.
 
@@ -118,7 +118,7 @@ Status can only change through `POST /items/:id/actions`. `PATCH /items/:id` acc
 - **`expectedVersion` + 409, not `If-Match` + 412.** Version is part of the JSON body for every write (edits and moves), so it is validated by the same Zod schema, appears in the audit trail, and a 409 carries the current item so the UI can show a conflict dialog with fresh data. `If-Match` would need ETag plumbing through the Next proxy for no extra safety here.
 - **Optimistic UI with rollback.** Fixed moves (submit, withdraw, request changes, resubmit, publish, delete) update the board immediately and roll back from a snapshot on any error. Moves whose result is _computed_ (approve, change reviewer) show "Saving…" instead of guessing. A conflict opens a dialog; a network or server error shows a toast with Retry.
 - **In-flight edits survive live updates.** If someone else changes a campaign while you are typing, your text is kept and Save is checked against the version you started from, so the conflict is reported instead of silently overwritten.
-- **Uploads fill `assetUrl`.** The brief's data model has an `assetUrl` field, so a creator can either paste a link or upload an image or video (PNG, JPG, GIF, WebP up to 10 MB; MP4, WebM up to 50 MB). The file is checked by its first bytes (not its name or `Content-Type`), saved under a random UUID name in `UPLOAD_DIR` (default `data/uploads`, git-ignored), and its path `/api/v1/uploads/<uuid>.<ext>` is stored as the `assetUrl`. Cards show a thumbnail and the drawer shows the image or a video player; links that are not images or videos show no preview. The raw file is the request body (`express.raw`), so no multipart library is needed.
+- **Campaign assets are uploaded files, 1 to 3 per campaign.** The brief's model has one `assetUrl`; reviewers need to see the actual creative, and a campaign often has more than one piece (banner, square, video), so a campaign stores `assetUrls` (a JSON list, 1–3) and the API still returns `assetUrl` as the first file (the cover shown on cards). In the UI there is no URL field: creators add images or videos (PNG, JPG, GIF, WebP up to 10 MB; MP4, WebM up to 50 MB), see previews, and can remove them while the campaign is editable. Each file is checked by its first bytes (not its name or `Content-Type`), saved under a random UUID name in `UPLOAD_DIR` (default `data/uploads`, git-ignored), and its path `/api/v1/uploads/<uuid>.<ext>` goes into the list. The API also accepts plain `http(s)` links, which the UI shows as a file name. The raw file is the request body (`express.raw`), so no multipart library is needed. Migration `0002` moves existing single assets into the list.
 - **Events are published after the transaction commits**, from the routes, so a client never hears about a change that was rolled back.
 
 ## API summary
@@ -188,6 +188,7 @@ Not built, and what a real deployment needs:
 - Deleting is a soft delete (status `deleted`, kept for the audit trail) and only drafts can be deleted.
 - SQLite `lower()` is ASCII-only, so server search of older Published items is case-insensitive for ASCII titles only, while the client uses JavaScript's `toLowerCase()`.
 - Batch approve is implemented and tested on the API; there is no multi-select UI for it.
+- The sample campaigns point at placeholder links (`cdn.upview.io/...`), so they show a file name instead of a preview; new campaigns use real uploads.
 - Uploaded files are public to anyone who has the link. The names are random UUIDs, so links cannot be guessed, but a draft's file is not access-checked like the draft itself. Files of deleted drafts or replaced assets are kept (no clean-up job); production would use object storage (S3 or similar) with signed URLs and a lifecycle rule.
 - The sample data has 18 campaigns (CMP-101 to CMP-118) so the board, paging and search have something to show.
 - Production `npm start` uses a POSIX `NODE_ENV=production` prefix; on Windows use WSL or set it yourself.
