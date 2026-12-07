@@ -1,4 +1,4 @@
-import { expect, type Browser, type Page } from '@playwright/test';
+import { expect, type Browser, type Locator, type Page } from '@playwright/test';
 import { E2E_PASSWORD } from './global-setup';
 
 export type Who = 'marcus' | 'samira' | 'alex' | 'priya';
@@ -15,5 +15,5 @@ export async function signedIn(browser: Browser, who: Who): Promise<Page> {
   return page;
 }
 
-export const card = (page: Page, title: string) =>
+export const card = (page: Page | Locator, title: string) =>
   page.getByRole('button', { name: title, exact: true });

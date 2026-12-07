@@ -52,6 +52,8 @@ export async function runSetup(opts: {
   /** Where the sample creatives are copied (the API's UPLOAD_DIR). */
   uploadDir?: string;
   reset?: boolean;
+  /** Demo mode: every account gets this one password and no forced change at first sign-in. */
+  demoPassword?: string;
   now?: Date;
 }): Promise<{ accounts: Account[] }> {
   const { db, close } = openDb(opts.dbUrl);
@@ -72,7 +74,7 @@ export async function runSetup(opts: {
     const accounts: Account[] = [];
     const actors = new Map<string, CurrentUser>();
     for (const p of PEOPLE) {
-      const temporaryPassword = generateTempPassword();
+      const temporaryPassword = opts.demoPassword ?? generateTempPassword();
       const email = `${p.name.toLowerCase()}@upview.local`;
       const row = db
         .insert(users)
@@ -81,7 +83,7 @@ export async function runSetup(opts: {
           name: p.name,
           role: p.role,
           passwordHash: await hashPassword(temporaryPassword),
-          mustChangePassword: true,
+          mustChangePassword: !opts.demoPassword,
           createdAt: now,
         })
         .returning()
@@ -150,21 +152,25 @@ export async function runSetup(opts: {
 
 async function main() {
   const reset = process.argv.includes('--reset');
+  // One generated password for all five accounts, so reviewers can switch roles quickly.
+  const demoPassword = process.argv.includes('--demo') ? generateTempPassword() : undefined;
   if (!existsSync('.env') && existsSync('.env.example')) copyFileSync('.env.example', '.env');
   if (existsSync('.env')) process.loadEnvFile('.env');
   const dbUrl = process.env.DATABASE_URL ?? './data/app.db';
   try {
     const uploadDir = process.env.UPLOAD_DIR ?? './data/uploads';
-    const { accounts } = await runSetup({ dbUrl, uploadDir, reset });
+    const { accounts } = await runSetup({ dbUrl, uploadDir, reset, demoPassword });
     console.log(
-      '\nDemo accounts. These temporary passwords are shown ONCE; each user must change theirs on first sign-in.\n',
+      demoPassword
+        ? '\nDemo accounts. One shared password, shown ONCE, no change needed at sign-in (demo mode).\n'
+        : '\nDemo accounts. These temporary passwords are shown ONCE; each user must change theirs on first sign-in.\n',
     );
     console.table(
       accounts.map((a) => ({
         role: a.role,
         name: a.name,
         email: a.email,
-        'temporary password': a.temporaryPassword,
+        [demoPassword ? 'password' : 'temporary password']: a.temporaryPassword,
       })),
     );
     console.log('Next: npm run dev  →  http://localhost:3000\n');

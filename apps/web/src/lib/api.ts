@@ -30,16 +30,19 @@ type Init = {
 };
 
 export async function apiFetch<T>(path: string, init: Init = {}): Promise<T> {
+  const method = init.method ?? 'GET';
+  // The API's CSRF check wants JSON on every change, so a body-less POST still sends {}.
+  const sent = init.body ?? (method === 'GET' || init.file ? undefined : {});
   const headers: Record<string, string> = { accept: 'application/json' };
-  if (init.body !== undefined) headers['content-type'] = 'application/json';
+  if (sent !== undefined) headers['content-type'] = 'application/json';
   if (init.file) headers['content-type'] = init.file.type;
   let res: Response;
   try {
     res = await fetch(`/api/v1${path}`, {
-      method: init.method ?? 'GET',
+      method,
       credentials: 'same-origin',
       headers,
-      body: init.file ?? (init.body === undefined ? undefined : JSON.stringify(init.body)),
+      body: init.file ?? (sent === undefined ? undefined : JSON.stringify(sent)),
       signal: init.signal,
     });
   } catch (e) {

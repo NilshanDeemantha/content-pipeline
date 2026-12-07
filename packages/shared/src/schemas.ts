@@ -47,24 +47,54 @@ export const createUserSchema = z
   })
   .strict();
 
+// The brief's single `assetUrl` is accepted too and becomes a one-file list; send one or the other.
+const oneOrList = <T extends { assetUrl?: string; assetUrls?: string[] }>(v: T) =>
+  !(v.assetUrl !== undefined && v.assetUrls !== undefined);
+const toList = <T extends { assetUrl?: string; assetUrls?: string[] }>({
+  assetUrl,
+  ...rest
+}: T): Omit<T, 'assetUrl'> => ({
+  ...rest,
+  ...(assetUrl !== undefined && { assetUrls: [assetUrl] }),
+});
+const bothSent = { path: ['assetUrls'], message: 'Send assetUrl or assetUrls, not both' };
+
 export const createItemSchema = z
-  .object({ title, description: description.default(''), assetUrls })
-  .strict();
+  .object({
+    title,
+    description: description.default(''),
+    assetUrl: assetUrl.optional(),
+    assetUrls: assetUrls.optional(),
+  })
+  .strict()
+  .refine(oneOrList, bothSent)
+  .refine((v) => v.assetUrl !== undefined || v.assetUrls !== undefined, {
+    path: ['assetUrls'],
+    message: 'Add at least one file',
+  })
+  .transform((v) => toList(v) as { title: string; description: string; assetUrls: string[] });
 
 export const editItemSchema = z
   .object({
     expectedVersion: z.number().int().min(1),
     title: title.optional(),
     description: description.optional(),
+    assetUrl: assetUrl.optional(),
     assetUrls: assetUrls.optional(),
   })
   .strict()
+  .refine(oneOrList, bothSent)
   .refine(
-    (v) => v.title !== undefined || v.description !== undefined || v.assetUrls !== undefined,
+    (v) =>
+      v.title !== undefined ||
+      v.description !== undefined ||
+      v.assetUrl !== undefined ||
+      v.assetUrls !== undefined,
     {
       message: 'At least one field is required',
     },
-  );
+  )
+  .transform(toList);
 
 const base = { expectedVersion: z.number().int().min(1) };
 const reviewerId = z.number().int().min(1);

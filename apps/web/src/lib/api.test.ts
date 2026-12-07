@@ -13,6 +13,14 @@ afterEach(() => {
 });
 
 describe('apiFetch', () => {
+  it('sends a JSON body on a body-less POST so the CSRF check accepts it', async () => {
+    const fetch = vi.fn().mockResolvedValue(new Response('{}', { status: 200 }));
+    vi.stubGlobal('fetch', fetch);
+    await apiFetch('/users/2/deactivate', { method: 'POST' });
+    const [, init] = fetch.mock.calls[0] as [string, RequestInit];
+    expect((init.headers as Record<string, string>)['content-type']).toBe('application/json');
+    expect(init.body).toBe('{}');
+  });
   it('turns a problem body into an ApiError with its code', async () => {
     vi.stubGlobal(
       'fetch',

@@ -5,15 +5,36 @@ import { AssetPreview } from '@/components/AssetPreview';
 import { Avatar } from '@/components/Avatar';
 import { FaintMono, IdChip } from '@/components/Code';
 import { relativeTime } from '@/lib/format';
-import { Approvals, Author, Card, Chips, Description, Footer, Meta, Open, Title } from './styles';
+import {
+  Approvals,
+  Author,
+  Card,
+  CardSaving,
+  Chips,
+  Description,
+  Footer,
+  Meta,
+  Open,
+  Title,
+} from './styles';
 
-export function ItemCard({ item, onOpen }: { item: ItemDto; onOpen: (id: number) => void }) {
+export function ItemCard({
+  item,
+  onOpen,
+  saving = false,
+}: {
+  item: ItemDto;
+  onOpen: (id: number) => void;
+  /** A change is on its way to the server. */
+  saving?: boolean;
+}) {
   return (
-    <Card>
+    <Card saving={saving}>
       <AssetPreview url={item.assetUrl} thumb />
       <Chips>
         <IdChip>{item.code}</IdChip>
         <IdChip>v{item.revision}</IdChip>
+        {saving && <CardSaving />}
       </Chips>
       <Title>
         <Open variant="unstyled" onClick={() => onOpen(item.id)}>

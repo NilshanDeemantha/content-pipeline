@@ -4,6 +4,7 @@ import type { ItemDto } from '@upview/shared';
 import { Button } from '@/components/Button';
 import { Mono } from '@/components/Code';
 import { ItemCard } from '@/components/ItemCard';
+import { usePendingIds } from '@/lib/mutations';
 import { StatusDot } from '@/components/StatusPill';
 import { STATUS_LABEL, type ColumnStatus } from '@/lib/board-logic';
 import { Bar, BarLabel, Col, Count, Empty, Head, IconBtn, Note, Title } from './styles';
@@ -32,6 +33,7 @@ export function BoardColumn({
   note,
   emptyText,
 }: ColumnProps) {
+  const pending = usePendingIds();
   const label = STATUS_LABEL[status];
   if (collapsed) {
     return (
@@ -69,7 +71,7 @@ export function BoardColumn({
       </Head>
       {items.length === 0 && <Empty>{emptyText}</Empty>}
       {items.map((i) => (
-        <ItemCard key={i.id} item={i} onOpen={onOpen} />
+        <ItemCard key={i.id} item={i} onOpen={onOpen} saving={i.id < 0 || pending.has(i.id)} />
       ))}
       {more && (
         <Button variant="dashed" disabled={more.loading} onClick={more.onClick}>

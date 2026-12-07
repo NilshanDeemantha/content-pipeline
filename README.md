@@ -18,6 +18,7 @@ npm run test:all  # lint + typecheck + unit/API tests, then the Playwright flows
 ```
 
 - `npm run setup` prints a **temporary password for each demo account, once, in your terminal only**. Nothing is stored in plain text and no password is in this repository. Each user must choose a new password at first sign-in.
+- **Reviewing quickly?** `npm run setup -- --demo` (or `npm run setup -- --reset --demo`) gives all five accounts **one shared generated password**, printed once, with no forced change at sign-in, so you can switch roles in seconds. The normal mode is the secure default; the first-sign-in change is covered by `tests/e2e/auth.spec.ts`.
 - Running setup again stops with "Already set up, use `--reset`", so nothing is wiped silently. `npm run setup -- --reset` wipes the database and starts over.
 - `npm run test:e2e` starts its own API and web app on ports 4100 and 3200 with a separate database (`data/e2e.db`) and uses your installed **Google Chrome**. Next 16 allows one dev server per folder, so stop `npm run dev` before running it.
 - Production mode: `npm run build && npm start` (Unix shell; `NODE_ENV=production` is set in the script). The web app proxies `/api` to `API_ORIGIN` **at build time** (default `http://localhost:4000`).
@@ -104,7 +105,9 @@ stateDiagram-v2
 2. Otherwise at least one approval → **partially approved**.
 3. Otherwise → **in review**.
 
-Status can only change through `POST /items/:id/actions`. `PATCH /items/:id` accepts only `title`, `description`, `assetUrls` and `expectedVersion` (`.strict()`), so sending `status` is a 400.
+Status can only change through `POST /items/:id/actions`. `PATCH /items/:id` accepts only `title`, `description`, `assetUrls` (or the brief's single `assetUrl`) and `expectedVersion` (`.strict()`), so sending `status` is a 400.
+
+**The database enforces it too** (migration `0004`). Triggers reject any status change the state machine does not allow, any write that does not move `version` by exactly one, content edits outside Draft and Changes requested, and any change to Published or Deleted items, and they keep `audit_entries` and `reviews` append-only. So even a raw SQL write cannot skip a step. Triggers are used because SQLite cannot add `CHECK` constraints to an existing table; covered in `apps/api/test/db.test.ts`.
 
 **Order of checks on every write:** 400 invalid body → 401 / 403 `PASSWORD_CHANGE_REQUIRED` → 404 → 409 version conflict → 403 role or ownership → 422 move not allowed from this status. The update also runs `WHERE id = ? AND version = ?`, so two simultaneous requests give exactly one success and one 409.
 
@@ -116,10 +119,10 @@ Status can only change through `POST /items/:id/actions`. `PATCH /items/:id` acc
 - **Express API, not Next API routes.** The brief asks for route → service → repository layers and a separately testable API. The web app talks to it through a same-origin `/api` rewrite, so the cookie is first-party and there is no CORS.
 - **Board loading and client-side filtering.** All _active_ work (Draft to Approved) is loaded in full, because a hidden card could be work someone has to act on. Filters therefore run locally and are instant, with no round trip to the separate API. Only **Published** grows forever, so only Published is paged by the server (`useInfiniteQuery`, "Load more") and searched on the server. Search shows local matches immediately, then merges server hits for older Published items from a separate cache so paging offsets stay correct. Filters live in the URL. A safety cap of 500 active items shows a banner if hit.
 - **`expectedVersion` + 409, not `If-Match` + 412.** Version is part of the JSON body for every write (edits and moves), so it is validated by the same Zod schema, appears in the audit trail, and a 409 carries the current item so the UI can show a conflict dialog with fresh data. `If-Match` would need ETag plumbing through the Next proxy for no extra safety here.
-- **Optimistic UI with rollback.** Fixed moves (submit, withdraw, request changes, resubmit, publish, delete) update the board immediately and roll back from a snapshot on any error. Moves whose result is _computed_ (approve, change reviewer) show "Saving…" instead of guessing. A conflict opens a dialog; a network or server error shows a toast with Retry.
+- **Optimistic UI with rollback.** Fixed moves (submit, withdraw, request changes, resubmit, publish, delete) update the board immediately and roll back from a snapshot on any error. Every card, table row and the open drawer show a pulsing "Saving…" while their request is in flight; moves whose result is _computed_ (approve, change reviewer) keep the card where it is instead of guessing. Live-update refetches are skipped while a change is in flight, so they cannot overwrite the optimistic state. A conflict opens a dialog; a network or server error shows a toast with Retry.
 - **Two version numbers.** `version` is the conflict check: it moves on every write. The `v1`, `v2` people see is the content `revision`: the first submit is v1, and a later submit starts a new one only if the title, description or assets were edited since the previous submit. Reviews, publishing, withdrawing and reviewer changes never move it (`apps/api/src/domain/revision.ts`).
 - **In-flight edits survive live updates.** If someone else changes a campaign while you are typing, your text is kept and Save is checked against the version you started from, so the conflict is reported instead of silently overwritten.
-- **Campaign assets are uploaded files, 1 to 3 per campaign.** The brief's model has one `assetUrl`; reviewers need to see the actual creative, and a campaign often has more than one piece (banner, square, video), so a campaign stores `assetUrls` (a JSON list, 1–3) and the API still returns `assetUrl` as the first file (the cover shown on cards). In the UI there is no URL field: creators add images or videos (PNG, JPG, GIF, WebP up to 10 MB; MP4, WebM up to 50 MB), see previews, and can remove them while the campaign is editable. Each file is checked by its first bytes (not its name or `Content-Type`), saved under a random UUID name in `UPLOAD_DIR` (default `data/uploads`, git-ignored), and its path `/api/v1/uploads/<uuid>.<ext>` goes into the list. The API also accepts plain `http(s)` links, which the UI shows as a file name. The raw file is the request body (`express.raw`), so no multipart library is needed. Migration `0002` moves existing single assets into the list.
+- **Campaign assets are uploaded files, 1 to 3 per campaign.** The brief's model has one `assetUrl`; reviewers need to see the actual creative, and a campaign often has more than one piece (banner, square, video), so a campaign stores `assetUrls` (a JSON list, 1–3). The API still accepts the brief's single `assetUrl` on create and edit (stored as a one-file list) and returns `assetUrl` as the first file (the cover shown on cards). In the UI there is no URL field: creators add images or videos (PNG, JPG, GIF, WebP up to 10 MB; MP4, WebM up to 50 MB), see previews, and can remove them while the campaign is editable. Each file is checked by its first bytes (not its name or `Content-Type`), saved under a random UUID name in `UPLOAD_DIR` (default `data/uploads`, git-ignored), and its path `/api/v1/uploads/<uuid>.<ext>` goes into the list. The API also accepts plain `http(s)` links, which the UI shows as a file name. The raw file is the request body (`express.raw`), so no multipart library is needed. Migration `0002` moves existing single assets into the list.
 - **Events are published after the transaction commits**, from the routes, so a client never hears about a change that was rolled back.
 
 ## API summary
@@ -146,12 +149,12 @@ Error codes: `VALIDATION_FAILED` 400, `UNAUTHENTICATED` 401, `INVALID_CREDENTIAL
 
 ## Testing
 
-| Layer                       | Tool               | Covers                                                                                                                           |
-| --------------------------- | ------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| Domain unit                 | Vitest             | state machine as a status × action × role table, computed status, search rule, config                                            |
-| API integration (main body) | Vitest + Supertest | real Express app on a fresh SQLite file per test file: auth, permissions, filtering and paging, edits, every move, batch, events |
-| Client logic                | Vitest             | pure functions only: filter and URL mapping, merge of local and server search, optimistic snapshot and rollback                  |
-| End to end                  | Playwright         | first sign-in, full happy path, edit conflict across two browser contexts, draft privacy                                         |
+| Layer                       | Tool               | Covers                                                                                                                                         |
+| --------------------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Domain unit                 | Vitest             | state machine as a status × action × role table, computed status, search rule, config                                                          |
+| API integration (main body) | Vitest + Supertest | real Express app on a fresh SQLite file per test file: auth, permissions, filtering and paging, edits, every move, batch, events               |
+| Client logic                | Vitest             | pure functions only: filter and URL mapping, merge of local and server search, optimistic snapshot and rollback                                |
+| End to end                  | Playwright         | first sign-in, full happy path, edit conflict across two browser contexts, draft privacy, failed move rolls back with an error toast and Retry |
 
 ```bash
 npm run check      # lint (0 warnings) + typecheck + unit and API tests with coverage (80% line threshold on domain and services)
@@ -160,6 +163,8 @@ npm run test:all   # both
 ```
 
 **What the 409 test proves** (`apps/api/test/concurrency.test.ts`): two simultaneous requests carrying the same `version` (two reviewers approving, or two browser tabs editing) produce exactly one 200 and one 409, and the 409 body carries the current item (version 2) so the UI can show fresh data. `items-write.test.ts` covers the stale-version `VERSION_CONFLICT` response on moves and edits, and the `WHERE id = ? AND version = ?` update is what makes the race safe.
+
+**Rollback on a client error** (`tests/e2e/rollback.spec.ts`): the API call for a submit is intercepted and held. The test checks that the card has already jumped to In Review with "Saving…", then makes the server answer 500, and checks that the card is back in Draft, an error toast is shown, and Retry then succeeds.
 
 There are no React component tests by design: client logic is pure and tested as functions, and Playwright covers the real UI.
 
@@ -193,6 +198,39 @@ Not built, and what a real deployment needs:
 - Uploaded files are public to anyone who has the link. The names are random UUIDs, so links cannot be guessed, but a draft's file is not access-checked like the draft itself. Files of deleted drafts or replaced assets are kept (no clean-up job); production would use object storage (S3 or similar) with signed URLs and a lifecycle rule.
 - The sample data has 18 campaigns (CMP-101 to CMP-118) so the board, paging and search have something to show.
 - Production `npm start` uses a POSIX `NODE_ENV=production` prefix; on Windows use WSL or set it yourself.
+
+## Reviewer verification
+
+### 1. How would this scale to external webhooks and heavy notifications?
+
+Today a committed change is announced to an in-memory hub (`routes/items.ts` → `announce`) that feeds SSE. Calling Slack, email or partner webhooks from that request would make every approval as slow and as fragile as the slowest receiver, so I would never do it inline:
+
+1. **Transactional outbox.** `applyInTx` already writes the status change and its audit row in one transaction; it would also insert an `outbox` row (`event_id`, `type`, `item_id`, `version`, payload). The event exists if and only if the change committed, with no dual-write gap.
+2. **Separate worker.** A worker process claims outbox rows (`FOR UPDATE SKIP LOCKED` on Postgres) and pushes them to a durable queue (SQS, or BullMQ on Redis), then marks them sent. The API never waits on delivery.
+3. **Fan-out per subscriber,** one job per endpoint, so one slow or broken receiver cannot hold up the others.
+4. **Delivery rules:** short timeouts, retries with exponential backoff and jitter, a dead-letter queue after N attempts, a per-endpoint rate limit and circuit breaker, and HMAC-signed payloads.
+5. **Idempotency:** the `event_id` goes with every delivery, so receivers can drop duplicates (delivery is at-least-once).
+6. **Visibility:** a delivery log with status and replay from the outbox, plus metrics and alerts on queue depth and failure rate.
+
+Live updates move from the in-memory hub to Redis pub/sub (or Postgres `LISTEN/NOTIFY`) at the same time, so every API instance can serve SSE.
+
+### 2. How would you move from optimistic locking to pessimistic locking or event sourcing?
+
+Today every write carries `expectedVersion`, and the update is a compare-and-set (`WHERE id = ? AND version = ?`, `repositories/items.ts`). A stale write gets a 409 carrying the current item. Every write runs in one transaction that starts in `loadForWrite`, so there is one place to change.
+
+**Pessimistic locking** (needs Postgres; SQLite only locks the whole database):
+
+- `loadForWrite` becomes `SELECT … FOR UPDATE NOWAIT` (or with a short `lock_timeout`), and the compare-and-set becomes a plain update. Two concurrent approvals then queue (or fail fast) instead of racing.
+- Keep `expectedVersion` anyway. Row locks protect the few milliseconds of a transaction, not the minutes a person spends reading a stale screen, so the "someone changed this since you opened it" 409 is still needed.
+- If the product wanted "only one editor at a time", that is a lease (`locked_by`, `locked_until`, heartbeat, Lead can break it), not a database lock held for a whole edit session.
+
+**Event sourcing:** the audit trail is already most of an event log. Every transition, review, reviewer change and edit is an append-only row with its version (a database trigger now forbids updating it), and the content revision is already computed by replaying it (`domain/revision.ts`).
+
+1. Make `(item_id, version)` unique on the event table. Appending the event for version N+1 is then the concurrency check, still optimistic, but at the stream level.
+2. `decide()` is already a pure function from (state, actor, command) to the change. It would emit typed events (`Submitted`, `Approved`, `ChangesRequested`, `Published`…), and state comes from folding them.
+3. `content_items` becomes a projection (read model) updated from the events, in the same transaction at first so the board stays consistent, and asynchronously later if needed.
+4. Migration: backfill events from `audit_entries`, write events and the projection in parallel while comparing them, switch writes so that only events are written, then drop the direct updates.
+5. Costs to accept: versioned event schemas, projection rebuilds, and eventual consistency for live updates if projections go async.
 
 ## Questions for the reviewers
 

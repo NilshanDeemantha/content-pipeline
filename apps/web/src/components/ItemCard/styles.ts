@@ -1,11 +1,21 @@
-import { styled } from '@mui/material/styles';
+import { keyframes, styled } from '@mui/material/styles';
+import { Saving } from '@/components/Saving';
 import { Button } from '@/components/Button';
 import { app } from '@/theme';
 
-export const Card = styled('article')(({ theme }) => ({
+const glow = keyframes({ '50%': { boxShadow: '0 0 0 4px var(--saving-glow)' } });
+
+export const Card = styled('article', {
+  shouldForwardProp: (p) => p !== 'saving',
+})<{ saving: boolean }>(({ theme, saving }) => ({
   position: 'relative',
   background: app(theme).surface,
-  border: `1px solid ${app(theme).border}`,
+  border: `1px solid ${saving ? app(theme).primary : app(theme).border}`,
+  ...(saving && {
+    '--saving-glow': `color-mix(in srgb, ${app(theme).primary} 18%, transparent)`,
+    animation: `${glow} 1s ease-in-out infinite`,
+    '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
+  }),
   borderRadius: 10,
   padding: 14,
   display: 'flex',
@@ -15,6 +25,8 @@ export const Card = styled('article')(({ theme }) => ({
 }));
 
 export const Chips = styled('div')({ display: 'flex', alignItems: 'center', gap: 6 });
+
+export const CardSaving = styled(Saving)({ marginLeft: 'auto' });
 
 export const Title = styled('h3')({ margin: 0, fontSize: 14 });
 

@@ -4,9 +4,20 @@ import type { ItemDto } from '@upview/shared';
 import { Avatar } from '@/components/Avatar';
 import { FaintMono, IdChip } from '@/components/Code';
 import { StatusPill } from '@/components/StatusPill';
+import { usePendingIds } from '@/lib/mutations';
 import type { Filters, SortKey } from '@/lib/board-logic';
 import { relativeTime } from '@/lib/format';
-import { Description, Person, Reviews, SortBtn, Table, TitleBtn, TitleCell, Wrap } from './styles';
+import {
+  Description,
+  Person,
+  RowSaving,
+  Reviews,
+  SortBtn,
+  Table,
+  TitleBtn,
+  TitleCell,
+  Wrap,
+} from './styles';
 
 export type TableProps = {
   items: ItemDto[];
@@ -16,6 +27,7 @@ export type TableProps = {
 };
 
 export function ItemTable({ items, filters, onSort, onOpen }: TableProps) {
+  const pending = usePendingIds();
   const sortable = (key: SortKey, label: string) => (
     <th
       aria-sort={
@@ -58,6 +70,7 @@ export function ItemTable({ items, filters, onSort, onOpen }: TableProps) {
               </TitleCell>
               <td>
                 <StatusPill status={i.status} />
+                {(i.id < 0 || pending.has(i.id)) && <RowSaving />}
               </td>
               <td>
                 <IdChip>v{i.revision}</IdChip>

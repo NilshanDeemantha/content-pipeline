@@ -1,4 +1,5 @@
 import { styled } from '@mui/material/styles';
+import { Saving } from '@/components/Saving';
 import { Button } from '@/components/Button';
 import { app } from '@/theme';
 
@@ -58,3 +59,5 @@ export const Description = styled('div')(({ theme }) => ({
 export const Person = styled('span')({ display: 'inline-flex', alignItems: 'center', gap: 8 });
 
 export const Reviews = styled('td')(({ theme }) => ({ fontSize: 13, color: app(theme).text3 }));
+
+export const RowSaving = styled(Saving)({ marginLeft: 8 });

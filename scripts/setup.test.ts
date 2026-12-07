@@ -44,6 +44,19 @@ describe('runSetup', () => {
     expect(rows.find((u) => u.role === 'lead')?.email).toBe('marcus@upview.local');
   });
 
+  it('demo mode gives every account the same password with no forced change', async () => {
+    const demoPassword = 'Demo-only-pass-1';
+    const { accounts } = await runSetup({
+      dbUrl,
+      uploadDir: join(dir, 'uploads'),
+      now: NOW,
+      demoPassword,
+    });
+    expect(accounts.every((a) => a.temporaryPassword === demoPassword)).toBe(true);
+    const rows = read((db) => db.select().from(users).all());
+    expect(rows.some((u) => u.mustChangePassword)).toBe(false);
+  });
+
   it('gives every sample campaign 1–3 real files in the uploads folder, reused on reset', async () => {
     const uploads = join(dir, 'uploads');
     await runSetup({ dbUrl, uploadDir: uploads, now: NOW });

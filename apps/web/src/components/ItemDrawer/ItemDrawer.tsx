@@ -4,10 +4,11 @@ import { Button } from '@/components/Button';
 import { useEffect, useRef, useState } from 'react';
 import TextField from '@mui/material/TextField';
 import { ApiError } from '@/lib/api';
-import { useEditItem, useItemAction, useItemDetail } from '@/lib/mutations';
+import { useEditItem, useItemAction, useItemDetail, usePendingIds } from '@/lib/mutations';
 import type { ActionBody, ActionName, ItemDetailDto } from '@upview/shared';
 import { ActionConflictDialog } from '@/components/ActionConflictDialog';
 import { AuditTimeline } from '@/components/AuditTimeline';
+import { Saving } from '@/components/Saving';
 import { IdChip } from '@/components/Code';
 import { CommentDialog } from '@/components/CommentDialog';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
@@ -45,6 +46,7 @@ export function ItemDrawer({ id, onClose }: { id: number; onClose: () => void })
   const edit = useEditItem();
   const d = q.data;
 
+  const pending = usePendingIds();
   const [draft, setDraft] = useState<Fields | null>(null);
   const [dialog, setDialog] = useState<null | ActionName | 'discard' | 'close'>(null);
   const [conflict, setConflict] = useState<
@@ -137,8 +139,10 @@ export function ItemDrawer({ id, onClose }: { id: number; onClose: () => void })
     <Panel anchor="right" open onClose={tryClose}>
       <Body>
         <Head>
-          <IdChip>{d.code}</IdChip>
           <StatusPill status={d.status} />
+          <IdChip>v{d.revision}</IdChip>
+          <IdChip>{d.code}</IdChip>
+          {pending.has(d.id) && <Saving />}
           <Spacer />
           <Button onClick={tryClose}>Close</Button>
         </Head>

@@ -4,6 +4,7 @@ import {
   assetKind,
   changePasswordSchema,
   createUserSchema,
+  createItemSchema,
   editItemSchema,
   loginSchema,
   publishedQuerySchema,
@@ -35,6 +36,22 @@ describe('schemas', () => {
     expect(assetKind('https://cdn.x/a.PNG?w=2')).toBe('image');
     expect(assetKind('/api/v1/uploads/x.webm')).toBe('video');
     expect(assetKind('https://figma.com/file/abc')).toBe(null);
+  });
+  it("accepts the brief's single assetUrl as a one-file list", () => {
+    const base = { title: 'Summer', assetUrl: 'https://cdn.x/a.png' };
+    expect(createItemSchema.parse(base)).toEqual({
+      title: 'Summer',
+      description: '',
+      assetUrls: ['https://cdn.x/a.png'],
+    });
+    expect(
+      createItemSchema.safeParse({ ...base, assetUrls: ['https://cdn.x/b.png'] }).success,
+    ).toBe(false);
+    expect(createItemSchema.safeParse({ title: 'Summer' }).success).toBe(false);
+    expect(editItemSchema.parse({ expectedVersion: 1, assetUrl: 'https://cdn.x/a.png' })).toEqual({
+      expectedVersion: 1,
+      assetUrls: ['https://cdn.x/a.png'],
+    });
   });
   it('editItemSchema needs at least one field', () => {
     expect(editItemSchema.safeParse({ expectedVersion: 1 }).success).toBe(false);

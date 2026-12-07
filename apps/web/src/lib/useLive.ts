@@ -7,15 +7,20 @@ export function useLive(): boolean {
   const qc = useQueryClient();
   const [live, setLive] = useState(false);
   useEffect(() => {
+    // A refetch while a change is in flight would overwrite its optimistic state; every mutation
+    // refetches the lists when it settles, so skipping these loses nothing.
+    const refreshLists = () => {
+      if (qc.isMutating() === 0) void qc.invalidateQueries({ queryKey: ['items'] });
+    };
     const es = new EventSource('/api/v1/events');
     es.onopen = () => {
       setLive(true);
-      void qc.invalidateQueries({ queryKey: ['items'] });
+      refreshLists();
     };
     es.onerror = () => setLive(false);
     es.addEventListener('item.changed', (e) => {
       const { id } = JSON.parse((e as MessageEvent<string>).data) as { id: number };
-      void qc.invalidateQueries({ queryKey: ['items'] });
+      refreshLists();
       void qc.invalidateQueries({ queryKey: ['item', id] });
     });
     return () => es.close();
