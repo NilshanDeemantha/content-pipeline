@@ -14,7 +14,6 @@ import { Warning } from './styles';
 type Base = { open: boolean; onClose: () => void };
 
 /** Reviewer picker for submit and change_reviewer. */
-/** Reviewer picker for submit and change_reviewer. */
 export function ReviewerDialog({
   open,
   onClose,
@@ -28,12 +27,18 @@ export function ReviewerDialog({
 }) {
   const reviewers = useReviewers();
   const [id, setId] = useState<number | ''>('');
+  // Every way out clears the pick, so the next opening never starts on a stale (or hidden) reviewer.
+  const close = () => {
+    setId('');
+    onClose();
+  };
+  // Changing must pick someone new; submitting a withdrawn draft may go back to the same reviewer.
   const options = (reviewers.data ?? []).filter(
-    (r) => r.id !== item.author.id && r.id !== item.reviewer?.id,
+    (r) => r.id !== item.author.id && (mode === 'submit' || r.id !== item.reviewer?.id),
   );
   const assignedApproved = item.reviewers.some((r) => r.assigned && r.verdict === 'approve');
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
+    <Dialog open={open} onClose={close} maxWidth="xs" fullWidth>
       <DialogTitle>{mode === 'submit' ? 'Submit for review' : 'Change reviewer'}</DialogTitle>
       <DialogContent>
         {mode === 'change' && assignedApproved && (
@@ -58,13 +63,13 @@ export function ReviewerDialog({
         </TextField>
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>Cancel</Button>
+        <Button onClick={close}>Cancel</Button>
         <Button
           variant="primary"
           disabled={id === ''}
           onClick={() => {
             if (id !== '') onPick(id);
-            onClose();
+            close();
           }}
         >
           {mode === 'submit' ? 'Submit' : 'Change reviewer'}

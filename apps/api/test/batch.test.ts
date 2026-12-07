@@ -84,4 +84,18 @@ describe('POST /items/batch-actions', () => {
     expect((await batch(agent, { action: 'approve', items: many })).status).toBe(400);
     expect((await batch(agent, { action: 'approve', items: [] })).status).toBe(400);
   });
+
+  it('rejects the same campaign twice in one batch (400) and writes nothing', async () => {
+    const { items, agent } = await setup(1);
+    const i = items[0]!;
+    const res = await batch(agent, {
+      action: 'approve',
+      items: [
+        { id: i.id, expectedVersion: i.version },
+        { id: i.id, expectedVersion: i.version + 1 },
+      ],
+    });
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('VALIDATION_FAILED');
+  });
 });

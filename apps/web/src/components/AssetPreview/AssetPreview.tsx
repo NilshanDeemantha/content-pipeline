@@ -4,7 +4,14 @@ import { File } from 'lucide-react';
 import { assetKind } from '@upview/shared';
 import { FileTile, ImageLink, Img, ThumbImg, ThumbVideo, Video } from './styles';
 
-const fileName = (url: string) => decodeURIComponent(url.split(/[?#]/)[0]!.split('/').pop() || url);
+function fileName(url: string): string {
+  const last = url.split(/[?#]/)[0]!.split('/').pop() || url;
+  try {
+    return decodeURIComponent(last);
+  } catch {
+    return last; // a stray % (e.g. "50%-off.pdf") is not valid escaping: show it as is
+  }
+}
 
 /**
  * Shows an image or a video player. A file that cannot be previewed shows its name instead;

@@ -135,7 +135,10 @@ export const batchActionSchema = z
           .strict(),
       )
       .min(1)
-      .max(50),
+      .max(50)
+      .refine((items) => new Set(items.map((i) => i.id)).size === items.length, {
+        message: 'Each campaign can appear only once',
+      }),
     comment: z.string().trim().max(1000).optional(),
   })
   .strict();

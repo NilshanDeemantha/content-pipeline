@@ -393,3 +393,55 @@ describe('edit', () => {
     expect(res.body.current.version).toBe(3);
   });
 });
+
+describe('approvals belong to the content they approved', () => {
+  it('withdraw → rewrite → resubmit → switch back to the old approver does NOT approve', async () => {
+    const { cast, agents } = await setup();
+    const created = await agents.sam.post('/api/v1/items').send(NEW);
+    const id = created.body.id as number;
+    let v = created.body.version as number;
+    const step = async (a: Agent, body: object) => {
+      const res = await act(a, id, { ...body, expectedVersion: v });
+      expect(res.status, JSON.stringify(res.body)).toBe(200);
+      v = res.body.version;
+      return res.body;
+    };
+    await step(agents.sam, { action: 'submit', reviewerId: cast.alex.id });
+    expect((await step(agents.alex, { action: 'approve' })).status).toBe('approved');
+    await step(agents.sam, { action: 'change_reviewer', reviewerId: cast.priya.id });
+    expect((await step(agents.sam, { action: 'withdraw' })).status).toBe('draft');
+
+    const e = await edit(agents.sam, id, { expectedVersion: v, title: 'Completely different' });
+    expect(e.status).toBe(200);
+    v = e.body.version;
+
+    await step(agents.sam, { action: 'submit', reviewerId: cast.priya.id });
+    const back = await step(agents.sam, { action: 'change_reviewer', reviewerId: cast.alex.id });
+    // Alex approved the OLD content (v1); the rewritten v2 needs a fresh approval.
+    expect(back.status).toBe('in_review');
+    expect(back.revision).toBe(2);
+    expect(back.approvals).toBe(0);
+    expect((await step(agents.alex, { action: 'approve' })).status).toBe('approved');
+  });
+
+  it('withdraw and resubmit WITHOUT edits keeps the approval (same content)', async () => {
+    const { cast, agents } = await setup();
+    const created = await agents.sam.post('/api/v1/items').send(NEW);
+    const id = created.body.id as number;
+    let v = created.body.version as number;
+    const step = async (a: Agent, body: object) => {
+      const res = await act(a, id, { ...body, expectedVersion: v });
+      expect(res.status, JSON.stringify(res.body)).toBe(200);
+      v = res.body.version;
+      return res.body;
+    };
+    await step(agents.sam, { action: 'submit', reviewerId: cast.alex.id });
+    await step(agents.alex, { action: 'approve' });
+    await step(agents.sam, { action: 'change_reviewer', reviewerId: cast.priya.id });
+    await step(agents.sam, { action: 'withdraw' });
+    await step(agents.sam, { action: 'submit', reviewerId: cast.priya.id });
+    const back = await step(agents.sam, { action: 'change_reviewer', reviewerId: cast.alex.id });
+    expect(back.revision).toBe(1);
+    expect(back.status).toBe('approved');
+  });
+});

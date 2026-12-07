@@ -69,6 +69,8 @@ export const reviews = sqliteTable(
     verdict: text('verdict').$type<Verdict>().notNull(),
     comment: text('comment'),
     itemVersion: integer('item_version').notNull(),
+    /** Content revision the review was made on; only reviews of the current revision count. */
+    revision: integer('revision').notNull().default(0),
     createdAt: ts('created_at').notNull(),
   },
   (t) => [index('reviews_item_reviewer_idx').on(t.itemId, t.reviewerId, t.createdAt)],

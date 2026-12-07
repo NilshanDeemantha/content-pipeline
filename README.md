@@ -99,7 +99,7 @@ stateDiagram-v2
   draft --> deleted: delete
 ```
 
-**Computed status** (one pure function, used after `approve` and `change_reviewer`), using each reviewer's _latest_ verdict:
+**Computed status** (one pure function, used after `approve` and `change_reviewer`), using each reviewer's _latest_ verdict **on the current content revision**. A review records the revision it was made on, so once the content is edited and resubmitted (v2), every earlier approval and change request stops counting and the new content needs fresh approval. Withdrawing and resubmitting _without_ edits keeps them (same content):
 
 1. The assigned reviewer approved **and** no open change request → **approved**.
 2. Otherwise at least one approval → **partially approved**.
@@ -174,7 +174,7 @@ TypeScript strict with no `any` (lint error); Zod validation at every boundary; 
 
 ## Path to production
 
-Built already: env validation (Zod) at startup, argon2id hashing, `httpOnly`/`SameSite`/`Secure` cookies, session expiry, login rate limiting, `helmet`, body size limits, one central error handler without stack traces, structured logs with a request id (passwords and cookies never logged), real migrations with foreign keys and WAL, transactions around every multi-step write, page-size limits, a health endpoint, graceful shutdown on SIGTERM, and `npm run build && npm start`.
+Built already: env validation (Zod) at startup, argon2id hashing, `httpOnly`/`SameSite`/`Secure` cookies, session expiry, login rate limiting (per email + IP, per IP across emails, and on change-password; the API trusts only a loopback proxy, so behind the Next rewrite the limits apply to the real client IP), `helmet`, body size limits, one central error handler without stack traces, structured logs with a request id (passwords and cookies never logged), real migrations with foreign keys and WAL, transactions around every multi-step write, page-size limits, a health endpoint, graceful shutdown on SIGTERM, and `npm run build && npm start`.
 
 Not built, and what a real deployment needs:
 
@@ -234,7 +234,7 @@ Today every write carries `expectedVersion`, and the update is a compare-and-set
 
 ## Questions for the reviewers
 
-1. Should a resubmitted campaign keep earlier approvals (as built), or should an edit after changes were requested clear them so every reviewer approves the final version?
+1. Approvals now reset when the content changes (a new revision), so every reviewer approves the final version. Would you rather keep approvals for small edits (for example, typo fixes), with a "minor edit" flag?
 2. Should the Lead be able to approve as a reviewer, or only publish? (Built: yes, as a reviewer who is not the author.)
 3. Is a single assigned reviewer plus any number of extra reviewers the right model, or should an item require N named approvers?
 4. Should drafts ever be visible to the Lead, for example for support or audit?

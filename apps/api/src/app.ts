@@ -32,6 +32,10 @@ export function createApp(deps: Deps): express.Express {
   const events = deps.events ?? createEvents();
   const app = express();
   app.disable('x-powered-by');
+  // Browsers reach the API through the Next.js /api rewrite on the same host. Trusting only a
+  // loopback proxy makes req.ip the real client (X-Forwarded-For), so rate limits are per person,
+  // while a client connecting directly cannot spoof its IP with that header.
+  app.set('trust proxy', 'loopback');
 
   app.use(requestId);
   app.use(pinoHttp({ logger, genReqId: (req) => (req as express.Request).id }));

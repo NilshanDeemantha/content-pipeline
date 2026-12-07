@@ -24,8 +24,13 @@ export function CommentDialog({
 }) {
   const [c, setC] = useState('');
   const bad = required && !c.trim();
+  // Approve and Request changes share this dialog: a cancelled note must not carry over.
+  const close = () => {
+    setC('');
+    onClose();
+  };
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
+    <Dialog open={open} onClose={close} maxWidth="xs" fullWidth>
       <DialogTitle>{title}</DialogTitle>
       <DialogContent>
         <TextField
@@ -41,7 +46,7 @@ export function CommentDialog({
         />
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>Cancel</Button>
+        <Button onClick={close}>Cancel</Button>
         <Button
           variant="primary"
           disabled={bad}

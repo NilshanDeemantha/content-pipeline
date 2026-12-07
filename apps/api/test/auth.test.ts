@@ -69,6 +69,48 @@ describe('login', () => {
     expect(Number(res.headers['retry-after'])).toBeGreaterThan(0);
   });
 
+  it('limits per real client behind the Next proxy: an attacker cannot lock out someone else', async () => {
+    t = makeTestApp();
+    const u = await t.factory.user({ role: 'creator' });
+    const from = (ip: string, password: string) =>
+      request(t.app)
+        .post('/api/v1/auth/login')
+        .set('Origin', t.config.WEB_ORIGIN)
+        .set('X-Forwarded-For', ip)
+        .send({ email: u.email, password });
+    for (let i = 0; i < 5; i++)
+      expect((await from('203.0.113.9', 'bad-password-1')).status).toBe(401);
+    expect((await from('203.0.113.9', 'bad-password-1')).status).toBe(429);
+    // The real user, on another IP, still signs in.
+    expect((await from('198.51.100.7', u.password)).status).toBe(200);
+  });
+
+  it('caps failed logins per IP across many emails (password spraying)', async () => {
+    t = makeTestApp();
+    const spray = (i: number) =>
+      request(t.app)
+        .post('/api/v1/auth/login')
+        .set('Origin', t.config.WEB_ORIGIN)
+        .set('X-Forwarded-For', '203.0.113.50')
+        .send({ email: `nobody${i}@upview.local`, password: 'bad-password-1' });
+    for (let i = 0; i < 30; i++) expect((await spray(i)).status).toBe(401);
+    expect((await spray(30)).status).toBe(429);
+  });
+
+  it('rate-limits wrong current passwords on change-password', async () => {
+    t = makeTestApp();
+    const u = await t.factory.user({ role: 'creator' });
+    const agent = await t.agentFor(u);
+    const change = () =>
+      agent.post('/api/v1/auth/change-password').send({
+        currentPassword: 'wrong-current-1',
+        newPassword: 'New-password-123',
+        confirmPassword: 'New-password-123',
+      });
+    for (let i = 0; i < 5; i++) expect((await change()).status).toBe(401);
+    expect((await change()).status).toBe(429);
+  });
+
   it('does not count successful logins against the limit', async () => {
     t = makeTestApp();
     const u = await t.factory.user({ role: 'creator' });

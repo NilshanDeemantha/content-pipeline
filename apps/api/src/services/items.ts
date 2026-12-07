@@ -262,6 +262,7 @@ function applyInTx(
       reviewerId: user.id,
       ...decision.review,
       itemVersion: version,
+      revision: row.revision,
       createdAt: now,
     });
   }

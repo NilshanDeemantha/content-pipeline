@@ -101,10 +101,11 @@ export function ItemDrawer({ id, onClose }: { id: number; onClose: () => void })
   const can = (a: string) => d.allowedActions.find((x) => x.action === a);
   const editable = !!can('edit')?.allowed;
   const dirty = !!base.current && JSON.stringify(draft) !== JSON.stringify(base.current.fields);
-  const run = (body: ActionBody) =>
+  const run = (body: ActionBody, onDone?: () => void) =>
     act.mutate(
       { item: d, body },
       {
+        onSuccess: onDone,
         onError: (e) =>
           e instanceof ApiError && e.code === 'VERSION_CONFLICT' && setConflict({ kind: 'action' }),
       },
@@ -189,7 +190,8 @@ export function ItemDrawer({ id, onClose }: { id: number; onClose: () => void })
             <Button
               key={a.action}
               variant={a.action === 'delete' ? 'dangerOutline' : 'primary'}
-              disabled={!a.allowed || dirty}
+              // One move at a time: a double click would race itself into a false conflict.
+              disabled={!a.allowed || dirty || act.isPending}
               title={
                 a.allowed
                   ? dirty
@@ -244,8 +246,8 @@ export function ItemDrawer({ id, onClose }: { id: number; onClose: () => void })
         danger
         onConfirm={() => {
           setDialog(null);
-          run({ action: 'delete', expectedVersion: v });
-          onClose();
+          // Close only once the server agrees, so a conflict dialog can still be shown.
+          run({ action: 'delete', expectedVersion: v }, onClose);
         }}
       >
         The draft disappears from the board. This can’t be undone from the app.
