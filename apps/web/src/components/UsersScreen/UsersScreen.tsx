@@ -25,9 +25,7 @@ export function UsersScreen() {
   const { enqueueSnackbar } = useSnackbar();
   const [filter, setFilter] = useState<Filter>('All');
   const [adding, setAdding] = useState(false);
-  const [confirm, setConfirm] = useState<null | { kind: 'reset' | 'deactivate'; user: UserDto }>(
-    null,
-  );
+  const [confirm, setConfirm] = useState<UserDto | null>(null);
   const [shown, setShown] = useState<null | { name: string; email: string; password: string }>(
     null,
   );
@@ -50,15 +48,6 @@ export function UsersScreen() {
       reveal(r);
       void refresh();
     },
-  });
-  const reset = useMutation({
-    mutationFn: (u: UserDto) =>
-      apiFetch<Issued>(`/users/${u.id}/reset-password`, { method: 'POST' }),
-    onSuccess: (r) => {
-      reveal(r);
-      void refresh();
-    },
-    onError: fail,
   });
   const deactivate = useMutation({
     mutationFn: (u: UserDto) => apiFetch<UserDto>(`/users/${u.id}/deactivate`, { method: 'POST' }),
@@ -113,12 +102,7 @@ export function UsersScreen() {
         {users.isError ? (
           <LoadError role="alert">Couldn’t load users. Refresh to try again.</LoadError>
         ) : (
-          <UsersTable
-            users={shownUsers}
-            meId={me.id}
-            onReset={(u) => setConfirm({ kind: 'reset', user: u })}
-            onDeactivate={(u) => setConfirm({ kind: 'deactivate', user: u })}
-          />
+          <UsersTable users={shownUsers} meId={me.id} onDeactivate={setConfirm} />
         )}
       </Main>
 
@@ -130,22 +114,15 @@ export function UsersScreen() {
       <ConfirmDialog
         open={!!confirm}
         onClose={() => setConfirm(null)}
-        title={
-          confirm?.kind === 'reset'
-            ? `Reset ${confirm.user.name}'s password?`
-            : `Deactivate ${confirm?.user.name}?`
-        }
-        confirmLabel={confirm?.kind === 'reset' ? 'Reset password' : 'Deactivate'}
+        title={`Deactivate ${confirm?.name}?`}
+        confirmLabel="Deactivate"
         danger
         onConfirm={() => {
-          if (confirm?.kind === 'reset') reset.mutate(confirm.user);
-          else if (confirm) deactivate.mutate(confirm.user);
+          if (confirm) deactivate.mutate(confirm);
           setConfirm(null);
         }}
       >
-        {confirm?.kind === 'reset'
-          ? 'They are signed out everywhere and must choose a new password with the temporary one you will see next.'
-          : 'They are signed out and can no longer sign in. Their campaigns stay.'}
+        They are signed out and can no longer sign in. Their campaigns stay.
       </ConfirmDialog>
       <TempPasswordDialog data={shown} onClose={() => setShown(null)} />
     </>

@@ -39,7 +39,7 @@ The sample data (CMP-101 to CMP-118) is replayed through the real services, so e
 
 - **Creator** creates drafts (**New campaign**), edits them while they are Draft or Changes requested, submits to a reviewer, can withdraw from review, change the reviewer, resubmit after changes, and delete a draft. Drafts are private to their author.
 - **Reviewer** sees campaigns in review, approves or requests changes (a comment is required for changes). Nobody can review their own campaign.
-- **Brand Lead** can review like a reviewer, publishes approved campaigns, and manages users (**Users**: add, reset password, deactivate). The Lead is the only role that sees the Users page; everyone else gets a 403 page.
+- **Brand Lead** can review like a reviewer, publishes approved campaigns, and manages users (**Users**: add, deactivate). The Lead is the only role that sees the Users page; everyone else gets a 403 page.
 
 Buttons come from `allowedActions` on each item, computed by the server. The UI contains no permission logic of its own.
 
@@ -129,21 +129,21 @@ Status can only change through `POST /items/:id/actions`. `PATCH /items/:id` acc
 
 Prefix `/api/v1`. Errors are RFC 9457 `application/problem+json` with a stable `code`, and every response has an `X-Request-Id`.
 
-| Area  | Endpoint                                                                                    | Who                |
-| ----- | ------------------------------------------------------------------------------------------- | ------------------ |
-| Auth  | `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`, `POST /auth/change-password`       | anyone / signed in |
-| Users | `GET /users`, `POST /users`, `POST /users/:id/reset-password`, `POST /users/:id/deactivate` | Lead               |
-|       | `GET /reviewers` (active reviewers + Lead, for the picker)                                  | signed in          |
-| Items | `GET /items?scope=active`, `GET /items?status=published&page&pageSize&q`                    | signed in          |
-|       | `POST /items` (always Draft)                                                                | Creator            |
-|       | `GET /items/:id` (item, reviewers, audit timeline)                                          | signed in          |
-|       | `PATCH /items/:id` (edit)                                                                   | author             |
-|       | `POST /items/:id/actions` (every state-machine move)                                        | per action         |
-|       | `POST /items/batch-actions` (all-or-nothing approve, API only)                              | reviewer / Lead    |
-| Files | `POST /uploads` (raw file body, its own `Content-Type`) → `{ url }`                         | signed in          |
-|       | `GET /uploads/:name` (supports range requests for video seeking)                            | public             |
-| Live  | `GET /events` (server-sent events)                                                          | signed in          |
-| Ops   | `GET /health`                                                                               | public             |
+| Area  | Endpoint                                                                              | Who                |
+| ----- | ------------------------------------------------------------------------------------- | ------------------ |
+| Auth  | `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`, `POST /auth/change-password` | anyone / signed in |
+| Users | `GET /users`, `POST /users`, `POST /users/:id/deactivate`                             | Lead               |
+|       | `GET /reviewers` (active reviewers + Lead, for the picker)                            | signed in          |
+| Items | `GET /items?scope=active`, `GET /items?status=published&page&pageSize&q`              | signed in          |
+|       | `POST /items` (always Draft)                                                          | Creator            |
+|       | `GET /items/:id` (item, reviewers, audit timeline)                                    | signed in          |
+|       | `PATCH /items/:id` (edit)                                                             | author             |
+|       | `POST /items/:id/actions` (every state-machine move)                                  | per action         |
+|       | `POST /items/batch-actions` (all-or-nothing approve, API only)                        | reviewer / Lead    |
+| Files | `POST /uploads` (raw file body, its own `Content-Type`) → `{ url }`                   | signed in          |
+|       | `GET /uploads/:name` (supports range requests for video seeking)                      | public             |
+| Live  | `GET /events` (server-sent events)                                                    | signed in          |
+| Ops   | `GET /health`                                                                         | public             |
 
 Error codes: `VALIDATION_FAILED` 400, `UNAUTHENTICATED` 401, `INVALID_CREDENTIALS` 401, `PASSWORD_CHANGE_REQUIRED` 403, `FORBIDDEN` 403 (with a `reason` such as `NOT_AUTHOR`, `SELF_REVIEW`, `NOT_LEAD`), `CSRF_FAILED` 403, `NOT_FOUND` 404, `VERSION_CONFLICT` 409 (with `current`), `EMAIL_TAKEN` 409, `INVALID_TRANSITION` 422, `INVALID_REVIEWER` 422, `RATE_LIMITED` 429 (with `Retry-After`), `INTERNAL` 500 (no stack trace).
 
@@ -191,6 +191,8 @@ Not built, and what a real deployment needs:
 
 - One API process: the live-update hub is in memory, and SQLite is a single file. Fine for the brief, documented above for scale.
 - The Lead may also review (and appears in the reviewer picker). The Lead can never be created through the API; the setup script creates the only Lead.
+- There is no password recovery in the app (no Lead reset, no email reset): a user who forgets their password needs `npm run setup -- --reset` in this demo; production would add an emailed reset link (see "Path to production").
+- Someone signed out mid-session (session expired, or the Lead deactivated them) lands on the sign-in page with a "You were signed out" note instead of a silent jump.
 - Deleting is a soft delete (status `deleted`, kept for the audit trail) and only drafts can be deleted.
 - SQLite `lower()` is ASCII-only, so server search of older Published items is case-insensitive for ASCII titles only, while the client uses JavaScript's `toLowerCase()`.
 - Batch approve is implemented and tested on the API; there is no multi-select UI for it.

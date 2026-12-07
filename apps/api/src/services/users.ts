@@ -10,7 +10,6 @@ import {
   listActiveReviewers,
   listUsers,
   setDeactivated,
-  setPassword,
   type UserRow,
 } from '../repositories/users';
 
@@ -51,23 +50,6 @@ export async function createUser(
       throw emailTaken();
     throw e;
   }
-}
-
-export async function resetPassword(db: Db, lead: { id: number }, id: number) {
-  const target = findUserById(db, id);
-  if (!target) throw notFound();
-  if (target.deactivatedAt || target.id === lead.id)
-    throw invalidTransition('That account cannot be reset.');
-  const temporaryPassword = generateTempPassword();
-  const hash = await hashPassword(temporaryPassword);
-  db.transaction((tx) => {
-    setPassword(tx, id, hash, true);
-    deleteSessionsForUser(tx, id);
-  });
-  return {
-    user: toUserDto({ ...target, passwordHash: hash, mustChangePassword: true }),
-    temporaryPassword,
-  };
 }
 
 export function deactivateUser(db: Db, clock: Clock, lead: { id: number }, id: number) {

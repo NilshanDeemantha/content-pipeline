@@ -19,7 +19,6 @@ describe('users (Lead only)', () => {
     const calls = [
       agent.get('/api/v1/users'),
       agent.post('/api/v1/users').send({ name: 'X', email: 'x@upview.test', role: 'creator' }),
-      agent.post(`/api/v1/users/${creator.id}/reset-password`).send({}),
       agent.post(`/api/v1/users/${creator.id}/deactivate`).send({}),
     ];
     for (const res of await Promise.all(calls)) {
@@ -81,19 +80,6 @@ describe('users (Lead only)', () => {
       'active',
     ]);
     expect(JSON.stringify(res.body)).not.toMatch(/argon2/);
-  });
-
-  it('reset: old password fails, temporary one works, existing session dies', async () => {
-    t = makeTestApp();
-    const target = await t.factory.user({ role: 'creator' });
-    const targetAgent = await t.agentFor(target);
-    const agent = await t.agentFor(await t.factory.user({ role: 'lead' }));
-    const res = await agent.post(`/api/v1/users/${target.id}/reset-password`).send({});
-    expect(res.status).toBe(200);
-    expect(res.body.user.status).toBe('must_change_password');
-    expect((await login(target.email, target.password)).status).toBe(401);
-    expect((await login(target.email, res.body.temporaryPassword)).status).toBe(200);
-    expect((await targetAgent.get('/api/v1/auth/me')).status).toBe(401);
   });
 
   it('deactivate: session dies, user leaves /reviewers, lead cannot deactivate self', async () => {

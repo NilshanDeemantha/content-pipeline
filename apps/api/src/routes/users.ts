@@ -4,13 +4,7 @@ import type { Deps } from '../app';
 import { notFound } from '../errors';
 import { requireLead } from '../middleware/auth';
 import { validate } from '../middleware/validate';
-import {
-  createUser,
-  deactivateUser,
-  listAllUsers,
-  resetPassword,
-  reviewerChoices,
-} from '../services/users';
+import { createUser, deactivateUser, listAllUsers, reviewerChoices } from '../services/users';
 
 const idOf = (raw: string | string[] | undefined) => {
   const id = Number(raw);
@@ -26,9 +20,6 @@ export function usersRouter({ db, clock }: Deps) {
   });
   r.post('/', validate(createUserSchema, 'body'), async (req, res) => {
     res.status(201).json(await createUser(db, clock, req.user!, req.valid as CreateUserInput));
-  });
-  r.post('/:id/reset-password', async (req, res) => {
-    res.json(await resetPassword(db, req.user!, idOf(req.params.id)));
   });
   r.post('/:id/deactivate', (req, res) => {
     res.json(deactivateUser(db, clock, req.user!, idOf(req.params.id)));

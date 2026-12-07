@@ -14,12 +14,10 @@ const STATUS: Record<UserDto['status'], string> = {
 export function UsersTable({
   users,
   meId,
-  onReset,
   onDeactivate,
 }: {
   users: UserDto[];
   meId: number;
-  onReset: (u: UserDto) => void;
   onDeactivate: (u: UserDto) => void;
 }) {
   return (
@@ -47,14 +45,9 @@ export function UsersTable({
               <td>{relativeTime(u.createdAt)}</td>
               <ActionsCell>
                 {u.status !== 'deactivated' && u.id !== meId && (
-                  <>
-                    <Button size="sm" onClick={() => onReset(u)}>
-                      Reset password
-                    </Button>
-                    <Button size="sm" variant="dangerOutline" onClick={() => onDeactivate(u)}>
-                      Deactivate
-                    </Button>
-                  </>
+                  <Button size="sm" variant="dangerOutline" onClick={() => onDeactivate(u)}>
+                    Deactivate
+                  </Button>
                 )}
               </ActionsCell>
             </Row>

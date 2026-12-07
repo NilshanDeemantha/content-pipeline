@@ -1,5 +1,5 @@
 'use client';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { Eye, EyeOff, Lock, Mail } from 'lucide-react';
@@ -14,7 +14,6 @@ import {
   FieldError,
   Form,
   Heading,
-  Hint,
   Label,
   LabelRow,
   Muted,
@@ -24,7 +23,15 @@ import {
   type Banner,
 } from '@/components/AuthForm';
 import { ApiError, apiFetch } from '@/lib/api';
+import { takeSignedOut } from '@/lib/signedOut';
 import { ME_KEY } from '@/lib/useRequireUser';
+
+const SIGNED_OUT: Banner = {
+  tone: 'warn',
+  title: 'You were signed out',
+  text: 'Your session ended, or your Brand Lead deactivated your account. Sign in again; if that does not work, ask your Brand Lead.',
+  code: '401 UNAUTHENTICATED',
+};
 
 function toBanner(e: unknown): Banner {
   if (e instanceof ApiError) {
@@ -79,6 +86,10 @@ export function LoginForm() {
   const [done, setDone] = useState<string | null>(null);
   const [banner, setBanner] = useState<Banner | null>(null);
   const [emailErr, setEmailErr] = useState('');
+  // Sent here by a 401 in the middle of a session: say so instead of a silent jump to sign-in.
+  useEffect(() => {
+    if (takeSignedOut()) setBanner(SIGNED_OUT);
+  }, []);
   const [passErr, setPassErr] = useState('');
 
   async function submit(ev: FormEvent) {
@@ -158,7 +169,6 @@ export function LoginForm() {
         <div>
           <LabelRow>
             <Label htmlFor="lpass">Password</Label>
-            <Hint>Forgot it? Ask your Brand Lead to reset it.</Hint>
           </LabelRow>
           <Field>
             <Lock size={16} />
