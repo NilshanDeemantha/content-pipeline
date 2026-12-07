@@ -275,6 +275,7 @@ export function useCreateItem() {
         assetUrl: v.assetUrls[0] ?? '',
         status: 'draft',
         version: 1,
+        revision: 1,
         author: v.author,
         reviewer: null,
         approvals: 0,

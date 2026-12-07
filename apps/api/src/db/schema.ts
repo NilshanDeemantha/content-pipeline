@@ -38,6 +38,10 @@ export const contentItems = sqliteTable(
     assetUrls: text('asset_urls', { mode: 'json' }).$type<string[]>().notNull(),
     status: text('status').$type<Status>().notNull(),
     version: integer('version').notNull().default(1),
+    /** Content version shown to people: 0 until first submitted, then +1 per submit of changed content. */
+    revision: integer('revision').notNull().default(0),
+    /** Content changed since the last submission, so the next submit starts a new revision. */
+    edited: integer('edited', { mode: 'boolean' }).notNull().default(false),
     authorId: integer('author_id')
       .notNull()
       .references(() => users.id),

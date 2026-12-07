@@ -60,7 +60,7 @@ export function ItemTable({ items, filters, onSort, onOpen }: TableProps) {
                 <StatusPill status={i.status} />
               </td>
               <td>
-                <IdChip>v{i.version}</IdChip>
+                <IdChip>v{i.revision}</IdChip>
               </td>
               <td>
                 <Person>

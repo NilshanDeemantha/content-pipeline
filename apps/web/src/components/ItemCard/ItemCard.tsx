@@ -13,7 +13,7 @@ export function ItemCard({ item, onOpen }: { item: ItemDto; onOpen: (id: number)
       <AssetPreview url={item.assetUrl} thumb />
       <Chips>
         <IdChip>{item.code}</IdChip>
-        <IdChip>v{item.version}</IdChip>
+        <IdChip>v{item.revision}</IdChip>
       </Chips>
       <Title>
         <Open variant="unstyled" onClick={() => onOpen(item.id)}>

@@ -22,7 +22,8 @@ import {
 function verb(a: AuditDto): string {
   if (a.type === 'edit') return `edited ${Object.keys(a.changes ?? {}).join(', ')}`;
   if (a.type === 'assign') return 'changed the reviewer';
-  if (a.type === 'review') return a.toStatus === 'changes_requested' ? 'requested changes' : 'approved';
+  if (a.type === 'review')
+    return a.toStatus === 'changes_requested' ? 'requested changes' : 'approved';
   if (a.fromStatus === null) return 'created the campaign';
   if (a.toStatus === 'deleted') return 'deleted the draft';
   if (a.toStatus === 'published') return 'published';
@@ -63,7 +64,7 @@ export function AuditTimeline({ audit }: { audit: ItemDetailDto['audit'] }) {
                     <Avatar name={a.actor.name} />
                     <b>{a.actor.name}</b>
                     <Verb>{verb(a)}</Verb>
-                    <VersionChip>v{a.version}</VersionChip>
+                    <VersionChip>v{a.revision}</VersionChip>
                     <When dateTime={a.createdAt}>{when(a.createdAt)}</When>
                   </Line>
                   {moved && (
@@ -79,7 +80,9 @@ export function AuditTimeline({ audit }: { audit: ItemDetailDto['audit'] }) {
                   )}
                   {reviewer && (
                     <Verb as="div">
-                      {reviewer.from ? `${reviewer.from} → ${reviewer.to}` : `Assigned ${reviewer.to}`}
+                      {reviewer.from
+                        ? `${reviewer.from} → ${reviewer.to}`
+                        : `Assigned ${reviewer.to}`}
                     </Verb>
                   )}
                   {a.comment && <Bubble>“{a.comment}”</Bubble>}

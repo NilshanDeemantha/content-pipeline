@@ -12,6 +12,7 @@ import { normalizeQuery } from '@upview/shared';
 import type { Clock } from '../clock';
 import { decide, DomainError } from '../domain/decide';
 import { EDITABLE_FROM } from '../domain/moves';
+import { auditRevisions, revisionAfter, shownRevision } from '../domain/revision';
 import {
   AppError,
   forbidden,
@@ -70,6 +71,7 @@ export function toItemDto(
     assetUrl: row.assetUrls[0] ?? '',
     status: row.status,
     version: row.version,
+    revision: shownRevision(row.revision),
     author: nameOf(names, row.authorId),
     reviewer: row.reviewerId === null ? null : nameOf(names, row.reviewerId),
     approvals: latest.filter((v) => v === 'approve').length,
@@ -133,6 +135,7 @@ export function getDetail(db: Db, user: CurrentUser, id: number): ItemDetailDto 
 export function buildDetail(db: Conn, user: CurrentUser, row: ItemRow): ItemDetailDto {
   const reviews = reviewsForItems(db, [row.id]);
   const audit = auditForItem(db, row.id);
+  const revisions = auditRevisions(audit);
   const latest = latestVerdicts(toReviewRows(reviews));
   const missingIds =
     row.reviewerId === null ? [] : computeReviewStatus(row.reviewerId, latest).missing;
@@ -156,7 +159,7 @@ export function buildDetail(db: Conn, user: CurrentUser, row: ItemRow): ItemDeta
       verdict: latest.get(id) ?? null,
     })),
     missing: missingIds.map((id) => nameOf(names, id)),
-    audit: audit.map((a): AuditDto => ({
+    audit: audit.map((a, i): AuditDto => ({
       id: a.id,
       type: a.type,
       actor: nameOf(names, a.actorId),
@@ -165,6 +168,7 @@ export function buildDetail(db: Conn, user: CurrentUser, row: ItemRow): ItemDeta
       comment: a.comment,
       changes: a.changes,
       version: a.version,
+      revision: revisions[i]!,
       createdAt: a.createdAt.toISOString(),
     })),
   };
@@ -264,6 +268,7 @@ function applyInTx(
   const changed = updateItemIfVersion(tx, id, row.version, {
     status: decision.to,
     reviewerId: decision.reviewerId,
+    ...revisionAfter(row, body.action),
     updatedAt: now,
   });
   if (!changed) throw versionConflict(buildDetail(tx, user, findItem(tx, id) ?? row));
@@ -367,7 +372,7 @@ export function editItem(
     }
     if (Object.keys(changes).length === 0) return toDtos(db, user, [row])[0]!;
 
-    if (!updateItemIfVersion(tx, id, row.version, { ...patch, updatedAt: now })) {
+    if (!updateItemIfVersion(tx, id, row.version, { ...patch, edited: true, updatedAt: now })) {
       throw versionConflict(buildDetail(tx, user, findItem(tx, id) ?? row));
     }
     insertAudit(tx, {

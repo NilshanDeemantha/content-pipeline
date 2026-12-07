@@ -22,7 +22,10 @@ export type AuditDto = {
   toStatus: Status | null;
   comment: string | null;
   changes: Record<string, { from: string; to: string }> | null;
+  /** Concurrency counter: moves on every write. */
   version: number;
+  /** Content version the event belongs to (v1, v2...). */
+  revision: number;
   createdAt: string;
 };
 
@@ -36,7 +39,10 @@ export type ItemDto = {
   /** The first asset, used as the cover. */
   assetUrl: string;
   status: Status;
+  /** Concurrency counter for expectedVersion: moves on every write. */
   version: number;
+  /** Content version shown to people: moves only when changed content is submitted. */
+  revision: number;
   author: UserRef;
   reviewer: UserRef | null;
   approvals: number;

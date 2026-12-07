@@ -11,6 +11,7 @@ const item = (id: number, over: Partial<ItemDto> = {}): ItemDto => ({
   assetUrls: ['https://x.test/a.png'],
   status: 'in_review',
   version: 3,
+  revision: 1,
   author: { id: 1, name: 'Samira' },
   reviewer: { id: 3, name: 'Alex' },
   approvals: 0,
