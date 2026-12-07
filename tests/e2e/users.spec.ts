@@ -39,11 +39,15 @@ test('Lead adds a user, then deactivates them: they are told they were signed ou
   await expect(erin.getByText('You were signed out')).toBeVisible();
 });
 
-test('a Creator opening /users is told it is not allowed, not that it does not exist', async ({
+test('a Creator opening /users (or /user) is told it is not allowed, not that it does not exist', async ({
   browser,
 }) => {
   const samira = await signedIn(browser, 'samira');
   await samira.goto('/users');
   await expect(samira.getByRole('heading', { name: 'Not allowed' })).toBeVisible();
   await expect(samira.getByText('Only the Brand Lead can manage users.')).toBeVisible();
+
+  await samira.goto('/user'); // the singular typo lands on the same page
+  await expect(samira).toHaveURL(/\/users$/);
+  await expect(samira.getByRole('heading', { name: 'Not allowed' })).toBeVisible();
 });
