@@ -11,6 +11,7 @@ const schema = z.object({
       (v) => URL.canParse(v) && new URL(v).origin === v,
       'must be an origin like http://localhost:3000',
     ),
+  UPLOAD_DIR: z.string().min(1).default('./data/uploads'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 });
 

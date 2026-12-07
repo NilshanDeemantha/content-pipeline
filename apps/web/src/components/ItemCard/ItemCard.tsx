@@ -1,6 +1,7 @@
 'use client';
 import { Check } from 'lucide-react';
 import type { ItemDto } from '@upview/shared';
+import { AssetPreview } from '@/components/AssetPreview';
 import { Avatar } from '@/components/Avatar';
 import { FaintMono, IdChip } from '@/components/Code';
 import { relativeTime } from '@/lib/format';
@@ -9,6 +10,7 @@ import { Approvals, Author, Card, Chips, Description, Footer, Meta, Open, Title 
 export function ItemCard({ item, onOpen }: { item: ItemDto; onOpen: (id: number) => void }) {
   return (
     <Card>
+      <AssetPreview url={item.assetUrl} thumb />
       <Chips>
         <IdChip>{item.code}</IdChip>
         <IdChip>v{item.version}</IdChip>

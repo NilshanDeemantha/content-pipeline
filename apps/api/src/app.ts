@@ -15,6 +15,7 @@ import { healthRouter } from './routes/health';
 import { eventsRouter } from './routes/events';
 import { createEvents, type Events } from './services/events';
 import { reviewersRouter, usersRouter } from './routes/users';
+import { uploadFilesRouter, uploadsRouter } from './routes/uploads';
 
 export type Deps = {
   db: Db;
@@ -39,6 +40,7 @@ export function createApp(deps: Deps): express.Express {
 
   const v1 = Router();
   v1.use(healthRouter);
+  v1.use('/uploads', uploadFilesRouter(deps.config.UPLOAD_DIR));
   deps.mount?.(v1);
   v1.use(csrf(deps.config));
   v1.use('/auth', authRouter(deps));
@@ -48,6 +50,7 @@ export function createApp(deps: Deps): express.Express {
   v1.use('/items', itemsRouter({ ...deps, events }));
   v1.use('/events', eventsRouter(events));
   v1.use('/reviewers', reviewersRouter(deps));
+  v1.use('/uploads', uploadsRouter(deps.config.UPLOAD_DIR));
   app.use('/api/v1', v1);
 
   app.use(notFoundHandler);

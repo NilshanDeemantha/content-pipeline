@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ACTIONS } from './enums';
+import { UPLOADED_ASSET } from './assets';
 
 const email = z.string().trim().toLowerCase().pipe(z.email().max(254));
 
@@ -9,7 +10,10 @@ const assetUrl = z
   .string()
   .trim()
   .max(2048)
-  .regex(/^https?:\/\/\S+$/i, 'Must be an http(s) URL');
+  .refine(
+    (v) => /^https?:\/\/\S+$/i.test(v) || UPLOADED_ASSET.test(v),
+    'Must be an http(s) URL or an uploaded file',
+  );
 
 export const loginSchema = z
   .object({ email, password: z.string().min(1).max(128), remember: z.boolean().default(false) })

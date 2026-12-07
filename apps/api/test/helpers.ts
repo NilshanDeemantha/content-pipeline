@@ -28,7 +28,11 @@ export function makeTestApp(opts: { now?: Date } = {}) {
       this.now = new Date(this.now.getTime() + ms);
     },
   };
-  const config = loadConfig({ NODE_ENV: 'test', LOG_LEVEL: 'silent' });
+  const config = loadConfig({
+    NODE_ENV: 'test',
+    LOG_LEVEL: 'silent',
+    UPLOAD_DIR: join(dir, 'uploads'),
+  });
   const app = createApp({ db, clock: () => clock.now, config });
   let n = 0;
 

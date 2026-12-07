@@ -1,5 +1,4 @@
 'use client';
-import { Button } from '@/components/Button';
 import { useState } from 'react';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
@@ -7,6 +6,8 @@ import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
 import TextField from '@mui/material/TextField';
 import { createItemSchema } from '@upview/shared';
+import { AssetField } from '@/components/AssetField';
+import { Button } from '@/components/Button';
 
 type Base = { open: boolean; onClose: () => void };
 
@@ -46,7 +47,12 @@ export function NewCampaignDialog({
       <DialogContent>
         {f('title', 'Title', { autoFocus: true, required: true })}
         {f('description', 'Description', { multiline: true, minRows: 3 })}
-        {f('assetUrl', 'Asset URL', { required: true, placeholder: 'https://…' })}
+        <AssetField
+          value={v.assetUrl}
+          onChange={(assetUrl) => setV({ ...v, assetUrl })}
+          error={errors.assetUrl}
+          required
+        />
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>Cancel</Button>

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   actionBodySchema,
+  assetKind,
   changePasswordSchema,
   createUserSchema,
   editItemSchema,
@@ -21,6 +22,19 @@ describe('schemas', () => {
     expect(
       editItemSchema.safeParse({ expectedVersion: 1, assetUrl: 'https://cdn.x/a.png' }).success,
     ).toBe(true);
+  });
+  it('assetUrl accepts an uploaded file path but not other local paths', () => {
+    const ok = (assetUrl: string) =>
+      editItemSchema.safeParse({ expectedVersion: 1, assetUrl }).success;
+    expect(ok('/api/v1/uploads/0f8e2c4a-1b2c-4d5e-8f90-123456789abc.mp4')).toBe(true);
+    expect(ok('/api/v1/uploads/../../etc/passwd')).toBe(false);
+    expect(ok('/api/v1/uploads/0f8e2c4a-1b2c-4d5e-8f90-123456789abc.svg')).toBe(false);
+    expect(ok('/board')).toBe(false);
+  });
+  it('assetKind picks image or video from the extension', () => {
+    expect(assetKind('https://cdn.x/a.PNG?w=2')).toBe('image');
+    expect(assetKind('/api/v1/uploads/x.webm')).toBe('video');
+    expect(assetKind('https://figma.com/file/abc')).toBe(null);
   });
   it('editItemSchema needs at least one field', () => {
     expect(editItemSchema.safeParse({ expectedVersion: 1 }).success).toBe(false);

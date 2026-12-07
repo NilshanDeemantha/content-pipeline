@@ -11,12 +11,19 @@ export function errorHandler(logger: Logger): ErrorRequestHandler {
     else if (typeof err === 'object' && err !== null && 'type' in err) {
       // body-parser errors (bad JSON, body too large)
       const t = (err as { type: string }).type;
-      if (t === 'entity.parse.failed' || t === 'entity.too.large' || t === 'charset.unsupported') {
+      if (
+        t === 'entity.parse.failed' ||
+        t === 'entity.too.large' ||
+        t === 'charset.unsupported' ||
+        t === 'request.aborted'
+      ) {
         app = badRequest(
           [],
           t === 'entity.too.large'
             ? 'Request body is too large.'
-            : 'Request body is not valid JSON.',
+            : t === 'request.aborted'
+              ? 'The upload was cut off before it finished.'
+              : 'Request body is not valid JSON.',
         );
       }
     }

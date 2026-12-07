@@ -21,18 +21,25 @@ export function setOnUnauthenticated(fn: (() => void) | null) {
   onUnauthenticated = fn;
 }
 
-type Init = { method?: 'GET' | 'POST' | 'PATCH'; body?: unknown; signal?: AbortSignal };
+type Init = {
+  method?: 'GET' | 'POST' | 'PATCH';
+  body?: unknown;
+  /** Sent as the raw request body with its own type (file uploads), instead of JSON. */
+  file?: File;
+  signal?: AbortSignal;
+};
 
 export async function apiFetch<T>(path: string, init: Init = {}): Promise<T> {
   const headers: Record<string, string> = { accept: 'application/json' };
   if (init.body !== undefined) headers['content-type'] = 'application/json';
+  if (init.file) headers['content-type'] = init.file.type;
   let res: Response;
   try {
     res = await fetch(`/api/v1${path}`, {
       method: init.method ?? 'GET',
       credentials: 'same-origin',
       headers,
-      body: init.body === undefined ? undefined : JSON.stringify(init.body),
+      body: init.file ?? (init.body === undefined ? undefined : JSON.stringify(init.body)),
       signal: init.signal,
     });
   } catch (e) {

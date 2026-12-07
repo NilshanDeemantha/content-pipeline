@@ -1,4 +1,5 @@
 'use client';
+import { AssetField } from '@/components/AssetField';
 import { Button } from '@/components/Button';
 import { useEffect, useRef, useState } from 'react';
 import TextField from '@mui/material/TextField';
@@ -156,11 +157,10 @@ export function ItemDrawer({ id, onClose }: { id: number; onClose: () => void })
           disabled={!editable}
           onChange={(e) => setDraft({ ...draft, description: e.target.value })}
         />
-        <TextField
-          label="Asset URL"
+        <AssetField
           value={draft.assetUrl}
           disabled={!editable}
-          onChange={(e) => setDraft({ ...draft, assetUrl: e.target.value })}
+          onChange={(assetUrl) => setDraft({ ...draft, assetUrl })}
         />
         {!editable && (
           <LockNote>
