@@ -7,10 +7,9 @@ import {
   readSessionToken,
   setSessionCookie,
 } from '../auth/sessions';
-import { findUserById } from '../repositories/users';
-import { rateLimited, unauthenticated } from '../errors';
+import { rateLimited } from '../errors';
 import { validate } from '../middleware/validate';
-import { changePassword, login } from '../services/auth';
+import { changePassword, currentUser, login } from '../services/auth';
 import { toUserDto } from '../services/users';
 import type { Deps } from '../app';
 import { requireAuth } from '../middleware/auth';
@@ -75,9 +74,7 @@ export function authRouter({ db, clock, config }: Deps) {
   });
 
   r.get('/me', auth, (req, res) => {
-    const user = req.user && findUserById(db, req.user.id);
-    if (!user) throw unauthenticated();
-    res.json(toUserDto(user));
+    res.json(currentUser(db, req.user!.id));
   });
 
   r.post(
