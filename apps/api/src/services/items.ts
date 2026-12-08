@@ -7,7 +7,6 @@ import type {
   ItemDetailDto,
   ItemDto,
   Page,
-  Status,
 } from '@upview/shared';
 import { normalizeQuery } from '@upview/shared';
 import type { Clock } from '../clock';
@@ -31,7 +30,7 @@ import type { Actor, ItemState } from '../domain/moves';
 import { computeReviewStatus, latestVerdicts, type ReviewRow } from '../domain/reviews';
 import type { Conn, Db } from '../db/client';
 import { auditForItem } from '../repositories/audit';
-import { findItem, listActiveItems, listItemsPage, type ItemRow } from '../repositories/items';
+import { findItem, listActiveItems, listPublishedItems, type ItemRow } from '../repositories/items';
 import { reviewsForItems, type ReviewRecord } from '../repositories/reviews';
 
 export const ACTIVE_CAP = 500;
@@ -103,22 +102,13 @@ export function listActive(db: Db, user: CurrentUser): ActiveList {
   return { data: toDtos(db, user, rows.slice(0, ACTIVE_CAP)), truncated: rows.length > ACTIVE_CAP };
 }
 
-export function listPage(
+export function listPublished(
   db: Db,
   user: CurrentUser,
-  q: {
-    status: Exclude<Status, 'deleted'>;
-    authorId?: number;
-    page: number;
-    pageSize: number;
-    q?: string;
-  },
+  q: { page: number; pageSize: number; q?: string },
 ): Page<ItemDto> {
   const nq = q.q ? normalizeQuery(q.q) : undefined;
-  const { rows, total } = listItemsPage(db, {
-    meId: user.id,
-    status: q.status,
-    authorId: q.authorId,
+  const { rows, total } = listPublishedItems(db, {
     nq: nq || undefined,
     page: q.page,
     pageSize: q.pageSize,

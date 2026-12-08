@@ -1,5 +1,5 @@
 import { and, desc, eq, inArray, ne, or, sql } from 'drizzle-orm';
-import { ACTIVE_STATUSES, type Status } from '@upview/shared';
+import { ACTIVE_STATUSES } from '@upview/shared';
 import type { Conn } from '../db/client';
 import { contentItems } from '../db/schema';
 
@@ -24,31 +24,15 @@ export const listActiveItems = (db: Conn, meId: number, limit: number): ItemRow[
 
 const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
 
-/** One page of one status (and author). `nq` is already normalized (see normalizeQuery). */
-export function listItemsPage(
-  db: Conn,
-  o: {
-    meId: number;
-    status: Exclude<Status, 'deleted'>;
-    authorId?: number;
-    nq?: string;
-    page: number;
-    pageSize: number;
-  },
-) {
+/** `nq` is already normalized (see normalizeQuery). */
+export function listPublishedItems(db: Conn, o: { nq?: string; page: number; pageSize: number }) {
   const search = o.nq
     ? or(
         sql`lower(${contentItems.title}) like ${'%' + escapeLike(o.nq) + '%'} escape '\\'`,
         sql`('cmp-' || ${contentItems.id}) like ${'%' + escapeLike(o.nq) + '%'} escape '\\'`,
       )
     : undefined;
-  const where = and(
-    eq(contentItems.status, o.status),
-    // Same visibility as the board: only your own drafts.
-    o.status === 'draft' ? eq(contentItems.authorId, o.meId) : undefined,
-    o.authorId ? eq(contentItems.authorId, o.authorId) : undefined,
-    search,
-  );
+  const where = and(eq(contentItems.status, 'published'), search);
   const total =
     db
       .select({ n: sql<number>`count(*)` })
