@@ -252,14 +252,3 @@ Today every write carries `expectedVersion`, and the update is a compare-and-set
 4. Migration: backfill events from `audit_entries`, write events and the projection in parallel while comparing them, switch writes so that only events are written, then drop the direct updates.
 5. Costs to accept: versioned event schemas, projection rebuilds, and eventual consistency for live updates if projections go async.
 
-## Questions for the reviewers
-
-1. Approvals now reset when the content changes (a new revision), so every reviewer approves the final version. Would you rather keep approvals for small edits (for example, typo fixes), with a "minor edit" flag?
-2. Should the Lead be able to approve as a reviewer, or only publish? (Built: yes, as a reviewer who is not the author.)
-3. Is a single assigned reviewer plus any number of extra reviewers the right model, or should an item require N named approvers?
-4. Should drafts ever be visible to the Lead, for example for support or audit?
-5. Is soft delete of drafts only enough, or should published items be retractable?
-
-## AI usage
-
-This project was planned and built with Claude Code (Anthropic). The specification, the decisions in this README, and the review of every change are mine; Claude wrote most of the code and tests from that specification under test-driven development, and a fresh reviewer pass checked the whole branch at the end. I ran and read the test results myself.
