@@ -92,7 +92,7 @@ describe('the state machine cannot be bypassed', () => {
   });
 });
 
-describe('order of checks: 404 → 409 → 403 → 422', () => {
+describe('order of checks: 404 → 409 → 422 → 403', () => {
   it('walks the order', async () => {
     const { agents, cast } = await setup();
     const inReview = t.factory.item({

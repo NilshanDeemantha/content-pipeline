@@ -70,9 +70,11 @@ export function checkMove(
   reviews: ReviewRow[],
 ): void {
   const move = MOVES[action];
-  checkWho(move.who, item, actor);
+  // The move must exist from this status before we ask who is making it: draft → published is
+  // always a 422 (the brief's required case), whoever sends it.
   if (!move.from.includes(item.status))
     throw new DomainError('invalid_transition', 'INVALID_TRANSITION');
+  checkWho(move.who, item, actor);
   // Re-checked at publish time: an "approved" status must still be backed by the reviews.
   if (action === 'publish') {
     const ok =

@@ -109,7 +109,7 @@ Status can only change through `POST /items/:id/actions`. `PATCH /items/:id` acc
 
 **The database enforces it too** (migration `0004`). Triggers reject any status change the state machine does not allow, any write that does not move `version` by exactly one, content edits outside Draft and Changes requested, and any change to Published or Deleted items, and they keep `audit_entries` and `reviews` append-only. So even a raw SQL write cannot skip a step. Triggers are used because SQLite cannot add `CHECK` constraints to an existing table; covered in `apps/api/test/db.test.ts`.
 
-**Order of checks on every write:** 400 invalid body → 401 / 403 `PASSWORD_CHANGE_REQUIRED` → 404 → 409 version conflict → 403 role or ownership → 422 move not allowed from this status. The update also runs `WHERE id = ? AND version = ?`, so two simultaneous requests give exactly one success and one 409.
+**Order of checks on every write:** 400 invalid body → 401 / 403 `PASSWORD_CHANGE_REQUIRED` → 404 → 409 version conflict → 422 move not allowed from this status → 403 role or ownership. So `draft → published` is a 422 for whoever sends it. The update also runs `WHERE id = ? AND version = ?`, so two simultaneous requests give exactly one success and one 409.
 
 ## Key decisions and why
 
@@ -149,18 +149,28 @@ Error codes: `VALIDATION_FAILED` 400, `UNAUTHENTICATED` 401, `INVALID_CREDENTIAL
 
 ## Testing
 
-| Layer                       | Tool               | Covers                                                                                                                                         |
-| --------------------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Domain unit                 | Vitest             | state machine as a status × action × role table, computed status, search rule, config                                                          |
-| API integration (main body) | Vitest + Supertest | real Express app on a fresh SQLite file per test file: auth, permissions, filtering and paging, edits, every move, batch, events               |
-| Client logic                | Vitest             | pure functions only: filter and URL mapping, merge of local and server search, optimistic snapshot and rollback                                |
-| End to end                  | Playwright         | first sign-in, full happy path, edit conflict across two browser contexts, draft privacy, failed move rolls back with an error toast and Retry |
+| Layer                       | Tool               | Covers                                                                                                                                                                                                         |
+| --------------------------- | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Domain unit                 | Vitest             | state machine as a status × action × role table, computed status, search rule, config                                                                                                                          |
+| API integration (main body) | Vitest + Supertest | real Express app on a fresh SQLite file per test file: auth, permissions, filtering and paging, edits, every move, batch, events                                                                               |
+| Client logic                | Vitest             | pure functions only: filter and URL mapping, merge of local and server search, optimistic snapshot and rollback                                                                                                |
+| End to end                  | Playwright         | first sign-in, full review lifecycle, edit conflict across two sessions, stale-action 409 dialog, network failure, failed move rolls back with Retry, audit timeline, draft privacy, users and sign-out notice |
 
 ```bash
 npm run check      # lint (0 warnings) + typecheck + unit and API tests with coverage (80% line threshold on domain and services)
 npm run test:e2e   # Playwright; starts its own servers
 npm run test:all   # both
 ```
+
+**The brief's required test cases**, one test each:
+
+| Case                                         | Test                                                                            |
+| -------------------------------------------- | ------------------------------------------------------------------------------- |
+| 1. draft → in_review increments the version  | `apps/api/test/required-cases.test.ts` › 1                                      |
+| 2. draft → published is 400/422, descriptive | `required-cases.test.ts` › 2 (422 `INVALID_TRANSITION`; a sent `status` is 400) |
+| 3. same version twice → one 200, one 409     | `required-cases.test.ts` › 3, and `concurrency.test.ts` for approves and edits  |
+| 4. audit entry: time, actor, from, to, note  | `required-cases.test.ts` › 4                                                    |
+| 5. client error rollback                     | `tests/e2e/rollback.spec.ts` (500) and `resilience.spec.ts` (network failure)   |
 
 **What the 409 test proves** (`apps/api/test/concurrency.test.ts`): two simultaneous requests carrying the same `version` (two reviewers approving, or two browser tabs editing) produce exactly one 200 and one 409, and the 409 body carries the current item (version 2) so the UI can show fresh data. `items-write.test.ts` covers the stale-version `VERSION_CONFLICT` response on moves and edits, and the `WHERE id = ? AND version = ?` update is what makes the race safe.
 

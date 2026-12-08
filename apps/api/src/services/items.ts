@@ -224,7 +224,7 @@ export function createItem(
   return toDtos(db, user, [row])[0]!;
 }
 
-/** One move inside the caller's transaction: 404 → 409 → 403 → 422, then the write. */
+/** One move inside the caller's transaction: 404 → 409 → 422 → 403, then the write. */
 function applyInTx(
   tx: Conn,
   now: Date,
