@@ -40,8 +40,9 @@ describe('GET /items?scope=active', () => {
     t = makeTestApp();
     const agent = await t.agentFor(await t.factory.user({ role: 'creator' }));
     for (const q of [
-      'status=draft',
+      'status=deleted',
       'status=draft&author=1',
+      'status=in_review&authorId=abc',
       'scope=active&status=published',
       '',
       'scope=all',
@@ -112,6 +113,33 @@ describe('GET /items?status=published', () => {
         `q=${JSON.stringify(q)}`,
       ).toEqual(want);
     }
+  });
+});
+
+describe('GET /items?status=…&authorId=… (server-side filter)', () => {
+  it('filters by status and author, and still hides other people’s drafts', async () => {
+    t = makeTestApp();
+    const me = await t.factory.user({ role: 'creator' });
+    const other = await t.factory.user({ role: 'creator' });
+    const mineInReview = t.factory.item({ author: me, status: 'in_review' });
+    const theirsInReview = t.factory.item({ author: other, status: 'in_review' });
+    t.factory.item({ author: me, status: 'approved' });
+    const myDraft = t.factory.item({ author: me, status: 'draft' });
+    t.factory.item({ author: other, status: 'draft' });
+    const agent = await t.agentFor(me);
+
+    const inReview = await agent.get('/api/v1/items?status=in_review');
+    expect(inReview.status).toBe(200);
+    expect(ids(inReview.body).sort()).toEqual([mineInReview.id, theirsInReview.id].sort());
+    expect(inReview.body.page.total).toBe(2);
+
+    const byOther = await agent.get(`/api/v1/items?status=in_review&authorId=${other.id}`);
+    expect(ids(byOther.body)).toEqual([theirsInReview.id]);
+
+    expect(ids((await agent.get('/api/v1/items?status=draft')).body)).toEqual([myDraft.id]);
+    const theirDrafts = await agent.get(`/api/v1/items?status=draft&authorId=${other.id}`);
+    expect(theirDrafts.body.data).toEqual([]);
+    expect(theirDrafts.body.page.total).toBe(0);
   });
 });
 

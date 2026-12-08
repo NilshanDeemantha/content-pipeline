@@ -4,6 +4,7 @@ import type { Deps } from '../app';
 import { notFound } from '../errors';
 import { requireLead } from '../middleware/auth';
 import { validate } from '../middleware/validate';
+import type { Events } from '../services/events';
 import { createUser, deactivateUser, listAllUsers, reviewerChoices } from '../services/users';
 
 const idOf = (raw: string | string[] | undefined) => {
@@ -12,7 +13,7 @@ const idOf = (raw: string | string[] | undefined) => {
   return id;
 };
 
-export function usersRouter({ db, clock }: Deps) {
+export function usersRouter({ db, clock, events }: Deps & { events: Events }) {
   const r = Router();
   r.use(requireLead);
   r.get('/', (_req, res) => {
@@ -22,7 +23,9 @@ export function usersRouter({ db, clock }: Deps) {
     res.status(201).json(await createUser(db, clock, req.user!, req.valid as CreateUserInput));
   });
   r.post('/:id/deactivate', (req, res) => {
-    res.json(deactivateUser(db, clock, req.user!, idOf(req.params.id)));
+    const id = idOf(req.params.id);
+    res.json(deactivateUser(db, clock, req.user!, id));
+    events.disconnect(id);
   });
   return r;
 }

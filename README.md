@@ -113,11 +113,11 @@ Status can only change through `POST /items/:id/actions`. `PATCH /items/:id` acc
 
 ## Key decisions and why
 
-- **GitHub-style reviews; approvals are kept after resubmit.** Reviews are append-only rows and only each reviewer's latest verdict counts. A resubmit goes back to In review, but an earlier approval still counts toward the computed status, so a reviewer is not asked to re-approve unchanged work. Changing the reviewer after the assigned one approved moves the campaign to Partially approved (the UI warns first).
+- **GitHub-style reviews, scoped to the content revision.** Reviews are append-only rows and only each reviewer's latest verdict on the current revision counts. Edited and resubmitted content (v2) needs fresh approval; withdrawing and resubmitting without edits keeps earlier approvals, so a reviewer is not asked to re-approve unchanged work. Changing the reviewer after the assigned one approved moves the campaign to Partially approved (the UI warns first).
 - **Private drafts.** A draft is visible only to its author, enforced in the SQL (`status != 'deleted' AND (status != 'draft' OR author_id = :me)`), not in the UI. Someone else's draft returns 404, so its existence is not revealed. Live updates follow the same rule: another user's draft changes are never streamed.
 - **Server-side sessions, not JWT.** An opaque random token in an `httpOnly`, `SameSite=Lax` cookie (`Secure` in production); only its SHA-256 hash is stored. Sessions can be revoked immediately (sign-out, password change, deactivation), which a stateless JWT cannot do without extra machinery. CSRF protection is a JSON content type plus an `Origin` check.
 - **Express API, not Next API routes.** The brief asks for route → service → repository layers and a separately testable API. The web app talks to it through a same-origin `/api` rewrite, so the cookie is first-party and there is no CORS.
-- **Board loading and client-side filtering.** All _active_ work (Draft to Approved) is loaded in full, because a hidden card could be work someone has to act on. Filters therefore run locally and are instant, with no round trip to the separate API. Only **Published** grows forever, so only Published is paged by the server (`useInfiniteQuery`, "Load more") and searched on the server. Search shows local matches immediately, then merges server hits for older Published items from a separate cache so paging offsets stay correct. Filters live in the URL. A safety cap of 500 active items shows a banner if hit.
+- **Board loading and client-side filtering.** All _active_ work (Draft to Approved) is loaded in full, because a hidden card could be work someone has to act on. Filters therefore run locally and are instant, with no round trip to the separate API. Only **Published** grows forever, so only Published is paged by the server (`useInfiniteQuery`, "Load more") and searched on the server. Search shows local matches immediately, then merges server hits for older Published items from a separate cache so paging offsets stay correct. Filters live in the URL. A safety cap of 500 active items shows a banner if hit. The API also filters on the server: `GET /items?status=in_review&authorId=3` returns one page of one status, optionally one author's, with the same draft privacy as the board.
 - **`expectedVersion` + 409, not `If-Match` + 412.** Version is part of the JSON body for every write (edits and moves), so it is validated by the same Zod schema, appears in the audit trail, and a 409 carries the current item so the UI can show a conflict dialog with fresh data. `If-Match` would need ETag plumbing through the Next proxy for no extra safety here.
 - **Optimistic UI with rollback.** Fixed moves (submit, withdraw, request changes, resubmit, publish, delete) update the board immediately and roll back from a snapshot on any error. Every card, table row and the open drawer show a pulsing "Saving…" while their request is in flight; moves whose result is _computed_ (approve, change reviewer) keep the card where it is instead of guessing. Live-update refetches are skipped while a change is in flight, so they cannot overwrite the optimistic state. A conflict opens a dialog; a network or server error shows a toast with Retry.
 - **Two version numbers.** `version` is the conflict check: it moves on every write. The `v1`, `v2` people see is the content `revision`: the first submit is v1, and a later submit starts a new one only if the title, description or assets were edited since the previous submit. Reviews, publishing, withdrawing and reviewer changes never move it (`apps/api/src/domain/revision.ts`).
@@ -134,7 +134,7 @@ Prefix `/api/v1`. Errors are RFC 9457 `application/problem+json` with a stable `
 | Auth  | `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`, `POST /auth/change-password` | anyone / signed in |
 | Users | `GET /users`, `POST /users`, `POST /users/:id/deactivate`                             | Lead               |
 |       | `GET /reviewers` (active reviewers + Lead, for the picker)                            | signed in          |
-| Items | `GET /items?scope=active`, `GET /items?status=published&page&pageSize&q`              | signed in          |
+| Items | `GET /items?scope=active`, `GET /items?status=…&authorId&page&pageSize&q`             | signed in          |
 |       | `POST /items` (always Draft)                                                          | Creator            |
 |       | `GET /items/:id` (item, reviewers, audit timeline)                                    | signed in          |
 |       | `PATCH /items/:id` (edit)                                                             | author             |
@@ -194,8 +194,8 @@ Not built, and what a real deployment needs:
 - **Password reset by email and invitations** instead of the Lead handing over a temporary password.
 - **Metrics, alerts and error tracking** (for example Sentry), **backups**, and a **secrets manager**.
 - **CI** on every push (lint, typecheck, tests, Playwright, `npm audit`), **Docker image** and a deploy pipeline.
-- Cursor pagination and full-text search (FTS5 / `tsvector`) for Published; server-side filtering of active items if teams outgrow the 500-item cap.
-- Dependency audit: `npm audit --omit=dev` is run before submission; see "Assumptions" for the result.
+- Cursor pagination and full-text search (FTS5 / `tsvector`) for Published; the board switching to the server-side status/author filter if teams outgrow the 500-item cap.
+- Dependency audit: `npm audit --omit=dev` reported 0 vulnerabilities at submission.
 
 ## Assumptions and trade-offs
 

@@ -7,7 +7,7 @@ import {
   createItemSchema,
   editItemSchema,
   loginSchema,
-  publishedQuerySchema,
+  pagedQuerySchema,
 } from './index';
 
 describe('schemas', () => {
@@ -97,11 +97,16 @@ describe('schemas', () => {
       changePasswordSchema.safeParse({ ...base, confirmPassword: base.newPassword }).success,
     ).toBe(true);
   });
-  it('publishedQuerySchema rejects pageSize 1000 and applies defaults', () => {
-    expect(publishedQuerySchema.safeParse({ status: 'published', pageSize: '1000' }).success).toBe(
+  it('pagedQuerySchema rejects pageSize 1000 and deleted, and applies defaults', () => {
+    expect(pagedQuerySchema.safeParse({ status: 'published', pageSize: '1000' }).success).toBe(
       false,
     );
-    expect(publishedQuerySchema.parse({ status: 'published' })).toEqual({
+    expect(pagedQuerySchema.safeParse({ status: 'deleted' }).success).toBe(false);
+    expect(pagedQuerySchema.parse({ status: 'in_review', authorId: '3' })).toMatchObject({
+      status: 'in_review',
+      authorId: 3,
+    });
+    expect(pagedQuerySchema.parse({ status: 'published' })).toEqual({
       status: 'published',
       page: 1,
       pageSize: 12,

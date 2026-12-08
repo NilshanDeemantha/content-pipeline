@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ACTIONS } from './enums';
+import { ACTIONS, ACTIVE_STATUSES } from './enums';
 import { MAX_ASSETS, UPLOADED_ASSET } from './assets';
 
 const email = z.string().trim().toLowerCase().pipe(z.email().max(254));
@@ -145,9 +145,11 @@ export const batchActionSchema = z
 
 export const activeQuerySchema = z.object({ scope: z.literal('active') }).strict();
 
-export const publishedQuerySchema = z
+/** One page of one status, optionally one author's: the brief's server-side filter. */
+export const pagedQuerySchema = z
   .object({
-    status: z.literal('published'),
+    status: z.enum([...ACTIVE_STATUSES, 'published']),
+    authorId: z.coerce.number().int().min(1).optional(),
     page: z.coerce.number().int().min(1).default(1),
     pageSize: z.coerce.number().int().min(1).max(50).default(12),
     q: z.string().trim().min(1).max(100).optional(),

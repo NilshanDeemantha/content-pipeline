@@ -14,9 +14,11 @@ export function eventsRouter(events: Events) {
     });
     res.flushHeaders();
     res.write('retry: 3000\n\n');
-    const off = events.subscribe(req.user!.id, (e) => {
-      res.write(`event: item.changed\ndata: ${JSON.stringify(e)}\n\n`);
-    });
+    const off = events.subscribe(
+      req.user!.id,
+      (e) => res.write(`event: item.changed\ndata: ${JSON.stringify(e)}\n\n`),
+      () => res.end(),
+    );
     // A comment line keeps proxies from closing an idle connection.
     const beat = setInterval(() => res.write(': hb\n\n'), HEARTBEAT_MS);
     req.on('close', () => {

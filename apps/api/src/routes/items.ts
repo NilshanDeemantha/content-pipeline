@@ -6,7 +6,7 @@ import {
   activeQuerySchema,
   createItemSchema,
   editItemSchema,
-  publishedQuerySchema,
+  pagedQuerySchema,
   type ActionBody,
   type BatchAction,
   type CreateItemInput,
@@ -23,10 +23,10 @@ import {
   editItem,
   getDetail,
   listActive,
-  listPublished,
+  listPage,
 } from '../services/items';
 
-const listQuery = z.union([activeQuerySchema, publishedQuerySchema]);
+const listQuery = z.union([activeQuerySchema, pagedQuerySchema]);
 
 export const parseId = (raw: string | string[] | undefined) => {
   const id = Number(raw);
@@ -50,7 +50,7 @@ export function itemsRouter({ db, clock, events }: Deps & { events: Events }) {
 
   r.get('/', validate(listQuery, 'query'), (req, res) => {
     const q = req.valid as z.infer<typeof listQuery>;
-    res.json('scope' in q ? listActive(db, req.user!) : listPublished(db, req.user!, q));
+    res.json('scope' in q ? listActive(db, req.user!) : listPage(db, req.user!, q));
   });
 
   r.get('/:id', (req, res) => {

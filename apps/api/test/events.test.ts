@@ -93,4 +93,15 @@ describe('GET /events', () => {
     await settle();
     expect(spy.text()).not.toContain(`"id":${draft.id}`);
   });
+
+  it("ends a user's open stream when the Lead deactivates them", async () => {
+    t = makeTestApp();
+    const lead = await t.factory.user({ role: 'lead' });
+    const erin = await t.factory.user({ role: 'creator' });
+    const s = await stream(erin);
+    const ended = new Promise((r) => s.res.once('end', r));
+    const agent = await t.agentFor(lead);
+    expect((await agent.post(`/api/v1/users/${erin.id}/deactivate`).send({})).status).toBe(200);
+    await ended;
+  });
 });

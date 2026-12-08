@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { ME_KEY } from '@/lib/useRequireUser';
 
 /** One EventSource for the signed-in page. EventSource reconnects by itself; on every (re)connect we refetch to catch up. */
 export function useLive(): boolean {
@@ -17,7 +18,12 @@ export function useLive(): boolean {
       setLive(true);
       refreshLists();
     };
-    es.onerror = () => setLive(false);
+    es.onerror = () => {
+      setLive(false);
+      // The server ends the stream when this user is deactivated; re-checking the session
+      // turns that into the "You were signed out" redirect without waiting for a click.
+      void qc.invalidateQueries({ queryKey: ME_KEY });
+    };
     es.addEventListener('item.changed', (e) => {
       const { id } = JSON.parse((e as MessageEvent<string>).data) as { id: number };
       refreshLists();
