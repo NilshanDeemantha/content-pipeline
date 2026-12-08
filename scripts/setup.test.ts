@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openDb } from '../apps/api/src/db/client';
 import { auditEntries, contentItems, users } from '../apps/api/src/db/schema';
 import { UPLOADED_ASSET } from '@upview/shared';
-import { AlreadySetUpError, runSetup } from './setup';
+import { AlreadySetUpError, runSetup, withDemoAccounts, type Account } from './setup';
 
 const NOW = new Date('2026-12-05T10:00:00Z');
 let dir: string;
@@ -119,5 +119,26 @@ describe('runSetup', () => {
     const entries = read((db) => db.select().from(auditEntries).all());
     for (let id = 101; id <= 118; id++) expect(entries.some((e) => e.itemId === id)).toBe(true);
     expect(entries.every((e) => e.createdAt.getTime() <= NOW.getTime())).toBe(true);
+  });
+});
+
+describe('withDemoAccounts (.env block)', () => {
+  const acc = (pw: string): Account[] => [
+    { role: 'lead', name: 'Marcus', email: 'marcus@upview.local', temporaryPassword: pw },
+  ];
+  it('appends the sign-ins as comments and keeps the settings', () => {
+    const out = withDemoAccounts('PORT=4000\n', acc('pw-1'), false);
+    expect(out.startsWith('PORT=4000\n')).toBe(true);
+    expect(out).toContain('marcus@upview.local');
+    expect(out).toContain('pw-1');
+    // Comments only, so nothing new is loaded as configuration.
+    expect(out.split('\n').filter((l) => l && !l.startsWith('#'))).toEqual(['PORT=4000']);
+  });
+  it('replaces the block on a rerun instead of adding a second one', () => {
+    const once = withDemoAccounts('PORT=4000\n', acc('old-pw'), false);
+    const twice = withDemoAccounts(once, acc('new-pw'), true);
+    expect(twice).not.toContain('old-pw');
+    expect(twice).toContain('new-pw');
+    expect(twice.match(/>>> Demo accounts/g)).toHaveLength(1);
   });
 });

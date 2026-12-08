@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { eq, sql } from 'drizzle-orm';
@@ -24,6 +24,33 @@ export class AlreadySetUpError extends Error {
 
 export type Account = { role: Role; name: string; email: string; temporaryPassword: string };
 
+const BLOCK_START = '# >>> Demo accounts (written by npm run setup)';
+const BLOCK_END = '# <<< Demo accounts';
+
+/**
+ * Returns the .env text with a comment block listing the demo sign-ins, replacing any block an
+ * earlier setup wrote. Comments only, so none of it is loaded as configuration.
+ */
+export function withDemoAccounts(env: string, accounts: Account[], shared: boolean): string {
+  const start = env.indexOf(BLOCK_START);
+  const end = env.indexOf(BLOCK_END);
+  const rest =
+    start >= 0 && end > start ? env.slice(0, start) + env.slice(end + BLOCK_END.length) : env;
+  const block = [
+    BLOCK_START,
+    '# Local only: .env is gitignored. Setup with --reset writes new passwords here.',
+    shared
+      ? '# Demo mode: one shared password, no change needed at first sign-in.'
+      : '# Temporary passwords: each user chooses a new one at first sign-in, then these stop working.',
+    ...accounts.map(
+      (a) =>
+        `# ${a.role.padEnd(8)} ${a.name.padEnd(7)} ${a.email.padEnd(22)} ${a.temporaryPassword}`,
+    ),
+    BLOCK_END,
+  ].join('\n');
+  return `${rest.trimEnd()}\n\n${block}\n`.trimStart();
+}
+
 const PEOPLE: { name: string; role: Role }[] = [
   { name: 'Marcus', role: 'lead' },
   { name: 'Samira', role: 'creator' },
@@ -46,7 +73,7 @@ function sampleAsset(uploadDir: string, file: string): string {
   return `${UPLOADS_PATH}${name}`;
 }
 
-/** Creates the demo users and sample campaigns. Passwords are returned, never stored in plain text. */
+/** Creates the demo users and sample campaigns. The database keeps only password hashes. */
 export async function runSetup(opts: {
   dbUrl: string;
   /** Where the sample creatives are copied (the API's UPLOAD_DIR). */
@@ -160,10 +187,12 @@ async function main() {
   try {
     const uploadDir = process.env.UPLOAD_DIR ?? './data/uploads';
     const { accounts } = await runSetup({ dbUrl, uploadDir, reset, demoPassword });
+    const env = existsSync('.env') ? readFileSync('.env', 'utf8') : '';
+    writeFileSync('.env', withDemoAccounts(env, accounts, Boolean(demoPassword)));
     console.log(
       demoPassword
-        ? '\nDemo accounts. One shared password, shown ONCE, no change needed at sign-in (demo mode).\n'
-        : '\nDemo accounts. These temporary passwords are shown ONCE; each user must change theirs on first sign-in.\n',
+        ? '\nDemo accounts. One shared password, no change needed at sign-in (demo mode).\n'
+        : '\nDemo accounts. Temporary passwords; each user must change theirs on first sign-in.\n',
     );
     console.table(
       accounts.map((a) => ({
@@ -173,6 +202,7 @@ async function main() {
         [demoPassword ? 'password' : 'temporary password']: a.temporaryPassword,
       })),
     );
+    console.log('Also saved in .env (gitignored, local only).');
     console.log('Next: npm run dev  →  http://localhost:3000\n');
   } catch (e) {
     if (e instanceof AlreadySetUpError) {
