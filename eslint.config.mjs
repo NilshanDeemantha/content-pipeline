@@ -17,7 +17,7 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    // Web styling rules (docs/PLAN.md Topic 9): colours live only in src/theme/colors.ts, and styles
+    // Web styling rules: colours live only in src/theme/colors.ts, and styles
     // live in each component's styles.ts, never inline.
     files: ['apps/web/src/**/*.{ts,tsx}'],
     ignores: ['apps/web/src/theme/colors.ts'],

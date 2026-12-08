@@ -23,7 +23,7 @@ import {
 
 export type StepItem = { tone: StepTone; title: string; text: string };
 
-/** Two-panel layout shared by the sign-in and set-new-password pages (docs/design/Login.dc.html). */
+/** Two-panel layout shared by the sign-in and set-new-password pages. */
 export function AuthShell({
   headline,
   lead,

@@ -14,7 +14,7 @@ const COPY = {
   },
 } as const;
 
-/** Full-page 404 / 403 / 500 message with a way back to the board (docs/design/NotFound.dc.html). */
+/** Full-page 404 / 403 / 500 message with a way back to the board. */
 export function ErrorPage({ kind, onRetry }: { kind: 404 | 403 | 500; onRetry?: () => void }) {
   return (
     <Main>

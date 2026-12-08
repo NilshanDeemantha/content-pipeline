@@ -1,5 +1,5 @@
 // The ONLY file in apps/web/src allowed to contain colour values (enforced by ESLint).
-// Values come from docs/design/Main.dc.html (:root and .app.dark). Both modes have exactly the same keys.
+// Values come from the approved UI design (light and dark). Both modes have exactly the same keys.
 
 const light = {
   primary: '#4F46E5',

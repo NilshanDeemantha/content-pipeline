@@ -1,4 +1,4 @@
-// Sample campaigns CMP-101…118, copied from the approved design (docs/design/Main.dc.html).
+// Sample campaigns CMP-101…118, matching the approved UI design.
 // Each step is replayed through the real service, so audit rows, reviews and versions are genuine.
 export type Step =
   | { hoursAgo: number; by: string; do: 'submit'; reviewer: string }
