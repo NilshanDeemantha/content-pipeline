@@ -119,6 +119,24 @@ describe('order of checks: 404 → 409 → 422 → 403', () => {
     expect(status.status).toBe(422);
     expect(status.body.code).toBe('INVALID_TRANSITION');
   });
+  it('edits follow the same order: not editable (422) before not the author (403)', async () => {
+    const { agents, cast } = await setup();
+    const live = t.factory.item({ author: cast.sam, status: 'published' });
+    const notEditable = await agents.alex
+      .patch(`/api/v1/items/${live.id}`)
+      .send({ title: 'Mine now', expectedVersion: 1 });
+    expect(notEditable.status).toBe(422);
+    const changesBy = t.factory.item({
+      author: cast.sam,
+      status: 'changes_requested',
+      reviewer: cast.alex,
+    });
+    const notAuthor = await agents.alex
+      .patch(`/api/v1/items/${changesBy.id}`)
+      .send({ title: 'Mine now', expectedVersion: 1 });
+    expect(notAuthor.status).toBe(403);
+    expect(notAuthor.body.reason).toBe('NOT_AUTHOR');
+  });
   it('another user’s draft is 404 even with a stale version', async () => {
     const { agents, cast } = await setup();
     const draft = t.factory.item({ author: cast.sam, status: 'draft' });

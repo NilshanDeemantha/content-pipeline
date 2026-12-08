@@ -356,9 +356,10 @@ export function editItem(
   const now = clock();
   return db.transaction((tx) => {
     const row = loadForWrite(tx, user, id, body.expectedVersion);
-    if (row.authorId !== user.id) throw forbidden('NOT_AUTHOR');
+    // Same order as moves: 422 (not editable in this status) before 403 (not the author).
     if (!EDITABLE_FROM.includes(row.status))
       throw invalidTransition('This item can no longer be edited.');
+    if (row.authorId !== user.id) throw forbidden('NOT_AUTHOR');
 
     const changes: Record<string, { from: string; to: string }> = {};
     const patch: Partial<Pick<EditItemInput, (typeof EDIT_FIELDS)[number]>> = {};
@@ -371,7 +372,7 @@ export function editItem(
         Object.assign(patch, { [f]: next });
       }
     }
-    if (Object.keys(changes).length === 0) return toDtos(db, user, [row])[0]!;
+    if (Object.keys(changes).length === 0) return toDtos(tx, user, [row])[0]!;
 
     if (!updateItemIfVersion(tx, id, row.version, { ...patch, edited: true, updatedAt: now })) {
       throw versionConflict(buildDetail(tx, user, findItem(tx, id) ?? row));

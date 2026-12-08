@@ -8,6 +8,11 @@ export default defineConfig({
   testDir: 'tests/e2e',
   globalSetup: './tests/e2e/global-setup.ts',
   fullyParallel: true,
+  // `next dev` compiles each page on first visit; many workers at once on a cold server made the
+  // longest flows time out on a fresh clone. Two workers and a 60 s budget keep it reliable.
+  workers: 2,
+  timeout: 60_000,
+  expect: { timeout: 10_000 },
   retries: 0,
   reporter: [['list']],
   use: { baseURL: WEB, channel: 'chrome', trace: 'retain-on-failure' },
