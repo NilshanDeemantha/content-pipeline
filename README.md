@@ -10,13 +10,12 @@ A small internal tool where creators draft campaign assets, reviewers approve th
 
 ### Prerequisites
 
-| Needed for               | What                                                                                                                                                                                                              |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Everything               | **Node 22** (see `.nvmrc`; `engines` requires 22 or later) and the **npm 10** that ships with it. No Docker or database server: SQLite is a file under `data/`.                                                   |
-| Install                  | `argon2` and `better-sqlite3` download prebuilt binaries for macOS, Linux and Windows. Only on an unusual platform do they compile, which needs Python 3 and a C++ toolchain (Xcode Command Line Tools on macOS). |
-| `npm run test:e2e`       | **Google Chrome** installed (Playwright uses it via `channel: 'chrome'`, so no browser download).                                                                                                                 |
-| `npm start` (production) | A Unix shell (macOS, Linux, or WSL / Git Bash on Windows), because the script sets `NODE_ENV=production` inline.                                                                                                  |
-| Ports                    | 3000 and 4000 free for `npm run dev`; 3200 and 4100 for `npm run test:e2e`.                                                                                                                                       |
+| Needed for         | What                                                                                                                                                                                                              |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Everything         | **Node 22** (see `.nvmrc`; `engines` requires 22 or later) and the **npm 10** that ships with it. No Docker or database server: SQLite is a file under `data/`.                                                   |
+| Install            | `argon2` and `better-sqlite3` download prebuilt binaries for macOS, Linux and Windows. Only on an unusual platform do they compile, which needs Python 3 and a C++ toolchain (Xcode Command Line Tools on macOS). |
+| `npm run test:e2e` | **Google Chrome** installed (Playwright uses it via `channel: 'chrome'`, so no browser download).                                                                                                                 |
+| Ports              | 3000 and 4000 free for `npm run dev`; 3200 and 4100 for `npm run test:e2e`.                                                                                                                                       |
 
 ### Run it
 
@@ -24,6 +23,7 @@ A small internal tool where creators draft campaign assets, reviewers approve th
 npm install
 npm run setup     # creates .env from .env.example, the database, the demo users and sample campaigns; saves the sign-ins in .env
 npm run dev       # web http://localhost:3000, API http://localhost:4000
+npm test          # unit and API tests (Vitest)
 npm run test:all  # lint + typecheck + unit/API tests, then the Playwright flows
 ```
 
@@ -31,7 +31,6 @@ npm run test:all  # lint + typecheck + unit/API tests, then the Playwright flows
 - **Reviewing quickly?** `npm run setup -- --demo` (or `npm run setup -- --reset --demo`) gives all five accounts **one shared generated password**, printed and saved in `.env` the same way, with no forced change at sign-in, so you can switch roles in seconds. The normal mode is the secure default; the first-sign-in change is covered by `tests/e2e/auth.spec.ts`.
 - Running setup again stops with "Already set up, use `--reset`", so nothing is wiped silently. `npm run setup -- --reset` wipes the database and starts over, and replaces the passwords in `.env` with the new ones.
 - `npm run test:e2e` starts its own API and web app on ports 4100 and 3200 with a separate database (`data/e2e.db`) and uses your installed **Google Chrome**. Next 16 allows one dev server per folder, so stop `npm run dev` before running it.
-- Production mode: `npm run build && npm start` (Unix shell; `NODE_ENV=production` is set in the script). The web app proxies `/api` to `API_ORIGIN` **at build time** (default `http://localhost:4000`).
 
 ### Demo accounts (passwords: bottom of `.env` after setup)
 
@@ -219,7 +218,6 @@ Not built, and what a real deployment needs:
 - The sample campaigns come with placeholder creatives (generated banners, display sizes and short videos, 1.4 MB in `scripts/sample-assets/`). `npm run setup` copies them into `UPLOAD_DIR` and attaches 1–3 to each campaign; running it again reuses the same files.
 - Uploaded files are public to anyone who has the link. The names are random UUIDs, so links cannot be guessed, but a draft's file is not access-checked like the draft itself. Files of deleted drafts or replaced assets are kept (no clean-up job); production would use object storage (S3 or similar) with signed URLs and a lifecycle rule.
 - The sample data has 18 campaigns (CMP-101 to CMP-118) so the board, paging and search have something to show.
-- Production `npm start` uses a POSIX `NODE_ENV=production` prefix; on Windows use WSL or set it yourself.
 
 ## Reviewer verification
 
