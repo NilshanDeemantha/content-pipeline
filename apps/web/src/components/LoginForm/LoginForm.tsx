@@ -30,7 +30,6 @@ const SIGNED_OUT: Banner = {
   tone: 'warn',
   title: 'You were signed out',
   text: 'Your session ended, or your Brand Lead deactivated your account. Sign in again; if that does not work, ask your Brand Lead.',
-  code: '401 UNAUTHENTICATED',
 };
 
 function toBanner(e: unknown): Banner {
@@ -40,7 +39,6 @@ function toBanner(e: unknown): Banner {
         tone: 'err',
         title: 'Email or password is incorrect',
         text: 'Check both and try again.',
-        code: '401 INVALID_CREDENTIALS',
       };
     if (e.code === 'RATE_LIMITED') {
       const wait = e.retryAfter
@@ -50,7 +48,6 @@ function toBanner(e: unknown): Banner {
         tone: 'warn',
         title: 'Too many sign-in attempts',
         text: wait,
-        code: '429 RATE_LIMITED',
       };
     }
     if (e.code === 'NETWORK')
@@ -58,20 +55,17 @@ function toBanner(e: unknown): Banner {
         tone: 'err',
         title: "Can't reach the server",
         text: 'Check your connection. Nothing was sent.',
-        code: 'NETWORK_ERROR',
       };
     return {
       tone: 'err',
       title: 'Something went wrong',
       text: 'Try again in a moment.',
-      code: `${e.status} ${e.code}`,
     };
   }
   return {
     tone: 'err',
     title: 'Something went wrong',
     text: 'Try again in a moment.',
-    code: 'UNKNOWN',
   };
 }
 

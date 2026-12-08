@@ -77,30 +77,29 @@ const FORBIDDEN_TEXT: Record<string, string> = {
 
 export function errorMessage(e: unknown): { text: string; retry: boolean } {
   if (!(e instanceof ApiError)) return { text: 'Something went wrong', retry: true };
-  const code = e.reason ?? e.code;
   switch (e.code) {
     case 'FORBIDDEN':
       return {
-        text: `${FORBIDDEN_TEXT[e.reason ?? ''] ?? 'You are not allowed to do that'} (${code})`,
+        text: FORBIDDEN_TEXT[e.reason ?? ''] ?? 'You are not allowed to do that',
         retry: false,
       };
     case 'INVALID_TRANSITION':
-      return { text: `That move isn't available from the current status (${code})`, retry: false };
+      return { text: "That move isn't available from the current status", retry: false };
     case 'INVALID_REVIEWER':
-      return { text: `That person can't be the reviewer (${code})`, retry: false };
+      return { text: "That person can't be the reviewer", retry: false };
     case 'VALIDATION_FAILED':
       return {
-        text: `${e.errors?.[0]?.message ?? 'Check the fields and try again'} (${code})`,
+        text: e.errors?.[0]?.message ?? 'Check the fields and try again',
         retry: false,
       };
     case 'NETWORK':
       return { text: "Can't reach the server. Nothing was saved.", retry: true };
     case 'NOT_FOUND':
-      return { text: `That campaign no longer exists (${code})`, retry: false };
+      return { text: 'That campaign no longer exists', retry: false };
     case 'RATE_LIMITED':
-      return { text: `Too many requests, wait a moment (${code})`, retry: false };
+      return { text: 'Too many requests, wait a moment', retry: false };
     default:
-      return { text: `Something went wrong on our side (${code})`, retry: true };
+      return { text: 'Something went wrong on our side', retry: true };
   }
 }
 

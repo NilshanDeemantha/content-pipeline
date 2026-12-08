@@ -53,7 +53,6 @@ export const Alert = styled('div', { shouldForwardProp: (p) => p !== 'tone' })<{
 });
 export const AlertIcon = styled(AlertCircle)({ marginTop: 2, flex: 'none' });
 export const AlertTitle = styled('b')({ display: 'block' });
-export const AlertCode = styled('code')({ opacity: 0.75, fontSize: 12 });
 
 export const Label = styled('label')(({ theme }) => ({
   display: 'block',

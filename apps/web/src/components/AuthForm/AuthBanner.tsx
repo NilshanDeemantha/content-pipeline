@@ -1,7 +1,7 @@
 'use client';
-import { Alert, AlertCode, AlertIcon, AlertTitle } from './styles';
+import { Alert, AlertIcon, AlertTitle } from './styles';
 
-export type Banner = { tone: 'err' | 'warn'; title: string; text: string; code: string };
+export type Banner = { tone: 'err' | 'warn'; title: string; text: string };
 
 /** Error / warning box at the top of the sign-in and set-password forms. */
 export function AuthBanner({ banner }: { banner: Banner }) {
@@ -10,7 +10,7 @@ export function AuthBanner({ banner }: { banner: Banner }) {
       <AlertIcon size={16} />
       <div>
         <AlertTitle>{banner.title}</AlertTitle>
-        {banner.text} <AlertCode>{banner.code}</AlertCode>
+        {banner.text}
       </div>
     </Alert>
   );

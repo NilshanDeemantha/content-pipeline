@@ -31,34 +31,29 @@ function toBanner(e: unknown): Banner {
         tone: 'err',
         title: 'Current password is incorrect',
         text: 'Check the password you signed in with.',
-        code: '401 INVALID_CREDENTIALS',
       };
     if (e.code === 'RATE_LIMITED')
       return {
         tone: 'warn',
         title: 'Too many attempts',
         text: 'Wait a minute before trying again.',
-        code: '429 RATE_LIMITED',
       };
     if (e.code === 'NETWORK')
       return {
         tone: 'err',
         title: "Can't reach the server",
         text: 'Check your connection. Your password was not changed.',
-        code: 'NETWORK_ERROR',
       };
     return {
       tone: 'err',
       title: 'Something went wrong',
       text: 'Try again in a moment.',
-      code: `${e.status} ${e.code}`,
     };
   }
   return {
     tone: 'err',
     title: 'Something went wrong',
     text: 'Try again in a moment.',
-    code: 'UNKNOWN',
   };
 }
 
