@@ -47,7 +47,7 @@ export function createApp(deps: Deps): express.Express {
   v1.use('/uploads', uploadFilesRouter(deps.config.UPLOAD_DIR));
   deps.mount?.(v1);
   v1.use(csrf(deps.config));
-  v1.use('/auth', authRouter(deps));
+  v1.use('/auth', authRouter({ ...deps, events }));
   // Everything below needs a signed-in user (and a changed temporary password).
   v1.use(requireAuth(deps.db, deps.clock));
   v1.use('/users', usersRouter({ ...deps, events }));

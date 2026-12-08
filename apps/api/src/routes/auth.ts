@@ -4,17 +4,19 @@ import { changePasswordSchema, loginSchema } from '@upview/shared';
 import {
   clearSessionCookie,
   deleteSession,
+  hashToken,
   readSessionToken,
   setSessionCookie,
 } from '../auth/sessions';
 import { rateLimited } from '../errors';
 import { validate } from '../middleware/validate';
 import { changePassword, currentUser, login } from '../services/auth';
+import type { Events } from '../services/events';
 import { toUserDto } from '../services/users';
 import type { Deps } from '../app';
 import { requireAuth } from '../middleware/auth';
 
-export function authRouter({ db, clock, config }: Deps) {
+export function authRouter({ db, clock, config, events }: Deps & { events: Events }) {
   const r = Router();
   const auth = requireAuth(db, clock);
 
@@ -68,7 +70,10 @@ export function authRouter({ db, clock, config }: Deps) {
 
   r.post('/logout', auth, (req, res) => {
     const token = readSessionToken(req);
-    if (token) deleteSession(db, token);
+    if (token) {
+      deleteSession(db, token);
+      events.disconnectSession(hashToken(token));
+    }
     clearSessionCookie(res, config);
     res.status(204).end();
   });
@@ -89,6 +94,7 @@ export function authRouter({ db, clock, config }: Deps) {
         req.user!.id,
         req.valid as Parameters<typeof changePassword>[3],
       );
+      events.disconnect(req.user!.id);
       setSessionCookie(res, config, session, clock());
       res.json(toUserDto(user));
     },

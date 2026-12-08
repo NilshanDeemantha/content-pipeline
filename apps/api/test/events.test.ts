@@ -35,7 +35,7 @@ async function stream(user: TestUser) {
   );
   open.push(res);
   res.setEncoding('utf8').on('data', (c: string) => chunks.push(c));
-  return { res, text: () => chunks.join('') };
+  return { res, cookie, text: () => chunks.join('') };
 }
 const settle = () => new Promise((r) => setTimeout(r, 100));
 
@@ -103,5 +103,79 @@ describe('GET /events', () => {
     const agent = await t.agentFor(lead);
     expect((await agent.post(`/api/v1/users/${erin.id}/deactivate`).send({})).status).toBe(200);
     await ended;
+    expect(t.events.size()).toBe(0);
+  });
+
+  it("ends only that session's open stream on logout, leaving other sessions open", async () => {
+    t = makeTestApp();
+    const sam = await t.factory.user({ role: 'creator' });
+    const s1 = await stream(sam);
+    const s2 = await stream(sam);
+    const s1Ended = new Promise((r) => s1.res.once('end', r));
+    let s2Closed = false;
+    s2.res.once('end', () => {
+      s2Closed = true;
+    });
+
+    const out = await request(t.app)
+      .post('/api/v1/auth/logout')
+      .set('Origin', t.config.WEB_ORIGIN)
+      .set('Cookie', s1.cookie)
+      .send({});
+    expect(out.status).toBe(204);
+    await s1Ended;
+    await settle();
+    expect(s2Closed).toBe(false);
+    expect(t.events.size()).toBe(1);
+  });
+
+  it("ends all of a user's open streams when they change their password", async () => {
+    t = makeTestApp();
+    const sam = await t.factory.user({ role: 'creator' });
+    const s1 = await stream(sam);
+    const s2 = await stream(sam);
+    const bothEnded = Promise.all([
+      new Promise((r) => s1.res.once('end', r)),
+      new Promise((r) => s2.res.once('end', r)),
+    ]);
+
+    const changed = await request(t.app)
+      .post('/api/v1/auth/change-password')
+      .set('Origin', t.config.WEB_ORIGIN)
+      .set('Cookie', s1.cookie)
+      .send({
+        currentPassword: sam.password,
+        newPassword: 'New-strong-password-1',
+        confirmPassword: 'New-strong-password-1',
+      });
+    expect(changed.status).toBe(200);
+    await bothEnded;
+    expect(t.events.size()).toBe(0);
+  });
+
+  it('disconnectAll ends every open stream so server.close finishes immediately', async () => {
+    t = makeTestApp();
+    const sam = await t.factory.user({ role: 'creator' });
+    const alex = await t.factory.user({ role: 'reviewer' });
+    const s1 = await stream(sam);
+    const s2 = await stream(alex);
+    expect(t.events.size()).toBe(2);
+
+    const bothEnded = Promise.all([
+      new Promise((r) => s1.res.once('end', r)),
+      new Promise((r) => s2.res.once('end', r)),
+    ]);
+    t.events.disconnectAll();
+    await bothEnded;
+    expect(t.events.size()).toBe(0);
+
+    // Close the server while keeping the client sockets untouched: must resolve promptly.
+    const srv = server!;
+    server = undefined;
+    const closed = new Promise<void>((resolve, reject) =>
+      srv.close((err) => (err ? reject(err) : resolve())),
+    );
+    srv.closeIdleConnections();
+    await closed;
   });
 });

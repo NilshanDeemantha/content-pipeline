@@ -20,8 +20,8 @@ export function useLive(): boolean {
     };
     es.onerror = () => {
       setLive(false);
-      // The server ends the stream when this user is deactivated; re-checking the session
-      // turns that into the "You were signed out" redirect without waiting for a click.
+      // The server ends the stream when this session ends (sign-out, password change, deactivation);
+      // re-checking the session turns that into the "You were signed out" redirect without waiting for a click.
       void qc.invalidateQueries({ queryKey: ME_KEY });
     };
     es.addEventListener('item.changed', (e) => {

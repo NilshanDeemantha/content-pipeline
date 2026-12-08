@@ -8,6 +8,7 @@ import { hashPassword } from '../src/auth/password';
 import { loadConfig } from '../src/config';
 import { openDb } from '../src/db/client';
 import { contentItems, reviews, users } from '../src/db/schema';
+import { createEvents } from '../src/services/events';
 
 export const DEFAULT_PASSWORD = 'Passw0rd!long';
 export type TestUser = { id: number; role: Role; name: string; email: string; password: string };
@@ -33,7 +34,8 @@ export function makeTestApp(opts: { now?: Date } = {}) {
     LOG_LEVEL: 'silent',
     UPLOAD_DIR: join(dir, 'uploads'),
   });
-  const app = createApp({ db, clock: () => clock.now, config });
+  const events = createEvents();
+  const app = createApp({ db, clock: () => clock.now, config, events });
   let n = 0;
 
   const factory = {
@@ -125,6 +127,7 @@ export function makeTestApp(opts: { now?: Date } = {}) {
     db,
     clock,
     config,
+    events,
     factory,
     close() {
       closeDb();
